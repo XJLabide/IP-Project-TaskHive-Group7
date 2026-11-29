@@ -276,6 +276,9 @@ model Task {
   cancellations CancellationRequest[]
   chats       TaskChat[]
   @@index([updatedAt(sort: Desc), id(sort: Desc)])
+  @@index([status, publishedAt(sort: Desc), id])
+  @@index([status, budgetCents, publishedAt(sort: Desc), id])
+  @@index([status, deadline, publishedAt(sort: Desc), id])
 }
 
 model Bid {
