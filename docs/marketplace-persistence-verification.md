@@ -2,7 +2,7 @@
 
 ## Data boundary
 
-Outside local development preview mode, marketplace screens use same-origin authenticated APIs backed by Prisma/Postgres. The `?as=` viewer switch may preview the demo UI during local development only; it cannot route a production build to browser-local demo stores. Task lists and application/chat records are scoped on the server to the public task set or authenticated account. Public map pins are rounded to two decimal places; the raw stored coordinates and exact address are not returned in browse results. Exact addresses are returned only when the address-access policy allows the current Poster or paid, active Tasker to see them.
+Marketplace screens use same-origin authenticated APIs backed by Prisma/Postgres. Demo viewer identities are available only on the non-production `/preview` page; `?as=` and session storage are ignored on every other route, including the dashboard. Private page guards always use the server session, and production UI decisions use the server-provided account viewer. Task lists and application/chat records are scoped on the server to the public task set or authenticated account. Public map pins are rounded to two decimal places; the raw stored coordinates and exact address are not returned in browse results. Exact addresses are returned only when the address-access policy allows the current Poster or paid, active Tasker to see them.
 
 ## Automated coverage
 

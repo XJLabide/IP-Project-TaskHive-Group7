@@ -13,6 +13,11 @@ export const previewKinds = [
 
 export type PreviewKind = (typeof previewKinds)[number];
 
+/** Demo identities are available only on the dedicated non-production gallery. */
+export function isPreviewSurface(pathname: string, nodeEnv: string): boolean {
+  return nodeEnv !== "production" && pathname === "/preview";
+}
+
 const complete = {
   name: "Ana Reyes",
   emailVerified: true,
