@@ -20,9 +20,9 @@ import { shouldUseMarketplacePreview } from "@/lib/marketplace/preview";
 
 type Role = "all" | "poster" | "worker";
 
-export default function DashboardClient({ developmentPreview = false }: { developmentPreview?: boolean }) {
+export default function DashboardClient() {
   const { isPreview } = useViewer();
-  return developmentPreview || shouldUseMarketplacePreview(isPreview) ? <DemoDashboard /> : <PersistentDashboard />;
+  return shouldUseMarketplacePreview(isPreview) ? <DemoDashboard /> : <PersistentDashboard />;
 }
 
 function DemoDashboard() {

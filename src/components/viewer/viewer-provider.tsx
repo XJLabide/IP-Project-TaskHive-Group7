@@ -9,12 +9,12 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/auth/firebase-client";
 import { viewerSnapshot } from "@/lib/viewer/presentation";
-import { previewKinds, previewViewer, type PreviewKind } from "@/lib/viewer/demo";
+import { isPreviewSurface, previewKinds, previewViewer, type PreviewKind } from "@/lib/viewer/demo";
 import type { ViewerSnapshot } from "@/lib/viewer/presentation";
 
 const storageKey = "taskhive.viewer-preview.v1";
@@ -36,10 +36,10 @@ let currentPreview: PreviewKind | null = null;
 let previewInitialized = false;
 const previewListeners = new Set<() => void>();
 
-function readPreview(): PreviewKind | null {
+function readPreview(pathname: string): PreviewKind | null {
   if (typeof window === "undefined") return null;
 
-  if (process.env.NODE_ENV === "production") {
+  if (!isPreviewSurface(pathname, process.env.NODE_ENV)) {
     previewInitialized = true;
     currentPreview = null;
     return null;
@@ -69,8 +69,8 @@ function subscribePreview(listener: () => void) {
   };
 }
 
-function writePreview(kind: PreviewKind | null) {
-  if (process.env.NODE_ENV === "production") return;
+function writePreview(kind: PreviewKind | null, pathname: string) {
+  if (!isPreviewSurface(pathname, process.env.NODE_ENV)) return;
   currentPreview = kind;
   previewInitialized = true;
   try {
@@ -87,9 +87,9 @@ function getServerPreview(): PreviewKind | null {
 }
 
 /**
- * Supplies the viewer the UI renders. Until sign-in is wired to this prototype,
- * the real actor is a guest; the state switcher previews the remaining states so
- * every gate can be reviewed without a backend session.
+ * Supplies the viewer the UI renders. The account viewer comes from the server.
+ * Demo identities are confined to the dedicated development preview page and
+ * never drive marketplace decisions on ordinary application routes.
  */
 export function ViewerProvider({
   children,
@@ -99,19 +99,21 @@ export function ViewerProvider({
   initialViewer?: ViewerSnapshot;
 }) {
   const router = useRouter();
+  const pathname = usePathname();
+  const getPreview = useCallback(() => readPreview(pathname), [pathname]);
   const previewKind = useSyncExternalStore(
     subscribePreview,
-    readPreview,
+    getPreview,
     getServerPreview,
   );
 
   const setPreviewKind = useCallback((kind: PreviewKind | null) => {
-    writePreview(kind);
-  }, []);
+    writePreview(kind, pathname);
+  }, [pathname]);
 
   const startVerification = useCallback(async (file: File) => {
     if (previewKind) {
-      writePreview("pending");
+      writePreview("pending", pathname);
       return true;
     }
 
@@ -126,12 +128,12 @@ export function ViewerProvider({
     } catch {
       return false;
     }
-  }, [previewKind, router]);
+  }, [pathname, previewKind, router]);
 
   const submitAppeal = useCallback(
     async (note: string) => {
       if (previewKind) {
-        writePreview("appealed");
+        writePreview("appealed", pathname);
         return true;
       }
 
@@ -148,7 +150,7 @@ export function ViewerProvider({
         return false;
       }
     },
-    [previewKind, router],
+    [pathname, previewKind, router],
   );
 
   const value = useMemo<ViewerContextValue>(() => {
