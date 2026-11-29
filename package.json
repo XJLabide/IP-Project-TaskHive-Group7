@@ -29,11 +29,9 @@
     "test:admin": "vitest run --config vitest.admin.config.mts"
   },
   "dependencies": {
-    "@better-auth/prisma-adapter": "^1.7.2",
     "@prisma/client": "^6.19.3",
     "@radix-ui/react-slot": "^1.3.3",
     "@upstash/qstash": "^2.11.3",
-    "better-auth": "^1.7.2",
     "class-variance-authority": "^0.7.1",
     "cloudinary": "^2.11.0",
     "clsx": "^2.1.1",
@@ -41,7 +39,6 @@
     "firebase-admin": "^14.5.0",
     "leaflet": "^1.9.4",
     "lucide-react": "^1.38.0",
-    "mongodb": "^7.6.0",
     "next": "16.3.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",
