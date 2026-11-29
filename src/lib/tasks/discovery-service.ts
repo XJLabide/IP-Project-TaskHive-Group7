@@ -17,7 +17,7 @@ import {
   type PublicTaskDetail,
   type PublicTaskSummary,
 } from "./discovery";
-import { matchesPublicFilters, type PublicTaskQuery } from "./discovery-query";
+import type { PublicTaskQuery } from "./discovery-query";
 import type { PaymentState } from "./address-access";
 import { resolveSearchArea, type SearchArea } from "./location";
 import {
@@ -165,24 +165,56 @@ export async function listPublicTasks(
       : null,
   });
 
-  const rows = await prisma.task.findMany({
-    where: whereFor(query),
-    include: {
-      category: { select: { name: true } },
-      poster: { select: { name: true } },
-      _count: {
-        select: {
-          bids: { where: { status: { in: ["SUBMITTED", "ACCEPTED"] } } },
-          taskRequests: { where: { status: { in: ["SUBMITTED", "ACCEPTED"] } } },
-        },
+  const where = whereFor(query);
+  const orderBy: Prisma.TaskOrderByWithRelationInput[] =
+    query.sort === "budget_asc" ? [{ budgetCents: "asc" }, { publishedAt: "desc" }, { id: "asc" }] :
+    query.sort === "budget_desc" ? [{ budgetCents: "desc" }, { publishedAt: "desc" }, { id: "asc" }] :
+    query.sort === "deadline" ? [{ deadline: { sort: "asc", nulls: "last" } }, { publishedAt: "desc" }, { id: "asc" }] :
+    [{ publishedAt: "desc" }, { id: "asc" }];
+  const include = {
+    category: { select: { name: true } },
+    poster: { select: { name: true } },
+    _count: {
+      select: {
+        bids: { where: { status: { in: ["SUBMITTED", "ACCEPTED"] } } },
+        taskRequests: { where: { status: { in: ["SUBMITTED", "ACCEPTED"] } } },
       },
     },
-    orderBy: { publishedAt: "desc" },
+  } satisfies Prisma.TaskInclude;
+
+  // Nationwide discovery has no geographic ranking dependency, so let the
+  // database filter, order, count, and page the candidate set directly.
+  if (!searchArea.origin) {
+    const [rows, total] = await prisma.$transaction([
+      prisma.task.findMany({
+        where,
+        include,
+        orderBy,
+        skip: (query.page - 1) * query.pageSize,
+        take: query.pageSize,
+      }),
+      prisma.task.count({ where }),
+    ]);
+    const tasks = rows.map((row) => toPublicTaskSummary(toDiscoverable(row as TaskRow), null));
+    return {
+      tasks,
+      searchArea,
+      pagination: {
+        total,
+        page: query.page,
+        pageSize: query.pageSize,
+        totalPages: total === 0 ? 0 : Math.ceil(total / query.pageSize),
+      },
+    };
+  }
+
+  const rows = await prisma.task.findMany({
+    where,
+    include,
+    orderBy,
   });
 
-  const matched = rows
-    .map((row) => toDiscoverable(row as TaskRow))
-    .filter((task) => matchesPublicFilters(task, query.filters));
+  const matched = rows.map((row) => toDiscoverable(row as TaskRow));
 
   const ranked = sortPublicTasks(applySearchArea(matched, searchArea), query.sort);
   const page = paginate(ranked, query.page, query.pageSize);

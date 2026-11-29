@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { prismaMock } = vi.hoisted(() => ({
   prismaMock: {
-    task: { findMany: vi.fn(), findFirst: vi.fn() },
+    task: { findMany: vi.fn(), findFirst: vi.fn(), count: vi.fn() },
+    $transaction: vi.fn((queries: Promise<unknown>[]) => Promise.all(queries)),
     profile: { findUnique: vi.fn() },
   },
 }));
@@ -49,6 +50,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   prismaMock.profile.findUnique.mockResolvedValue(null);
   prismaMock.task.findMany.mockResolvedValue([]);
+  prismaMock.task.count.mockResolvedValue(0);
 });
 
 describe("public task discovery", () => {
@@ -76,6 +78,21 @@ describe("public task discovery", () => {
       }),
     );
     expect(prismaMock.profile.findUnique).not.toHaveBeenCalled();
+  });
+
+  it("applies nationwide page offsets and totals in PostgreSQL", async () => {
+    prismaMock.task.findMany.mockResolvedValue([row({ id: "page_task" })]);
+    prismaMock.task.count.mockResolvedValue(41);
+
+    const result = await listPublicTasks(query("page=3&pageSize=10&sort=budget_asc"), null);
+
+    expect(prismaMock.task.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      skip: 20,
+      take: 10,
+      orderBy: [{ budgetCents: "asc" }, { publishedAt: "desc" }, { id: "asc" }],
+    }));
+    expect(prismaMock.task.count).toHaveBeenCalledWith(expect.objectContaining({ where: expect.any(Object) }));
+    expect(result.pagination).toEqual({ total: 41, page: 3, pageSize: 10, totalPages: 5 });
   });
 
   it("defaults to 10 km around the saved location for a signed-in Tasker", async () => {
@@ -107,6 +124,7 @@ describe("public task discovery", () => {
 
   it("browses nationwide for guests and never leaks the exact address", async () => {
     prismaMock.task.findMany.mockResolvedValue([row()]);
+    prismaMock.task.count.mockResolvedValue(1);
 
     const result = await listPublicTasks(query(), null);
 
