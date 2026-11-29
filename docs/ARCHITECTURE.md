@@ -136,3 +136,6 @@ Task discovery/detail, private Poster task workspace, task authoring, applicatio
 
 ## Map usage boundary
 Interactive Leaflet maps use OpenStreetMap's public raster tile service. TaskHive sends debounced address queries from its server route to Photon for suggestions. Keep exact service addresses separate from the public approximate-area pin and disclose that address search text is sent to Photon. Show OpenStreetMap attribution, honor browser tile caching, and do not prefetch or offer offline tile downloads. Photon describes its public server as a demo with reasonable-use expectations and no availability guarantees; configure `PHOTON_URL` to use another compatible Photon instance when production traffic requires service guarantees.
+
+## Runtime dependency boundary
+Firebase is the only authentication client and Prisma/PostgreSQL is the application persistence layer. The unused Better Auth adapter, Better Auth package, and Mongo client wrapper were removed after confirming no runtime imports. Cloudinary, Stripe, and Resend clients are initialized in their feature modules; there are no duplicate integration-client wrappers.
