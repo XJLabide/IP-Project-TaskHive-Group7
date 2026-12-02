@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, LoaderCircle } from "lucide-react";
 import { createUserWithEmailAndPassword, GoogleAuthProvider, sendEmailVerification, signInWithPopup, updateProfile } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth } from "@/lib/auth/firebase-client";
@@ -32,7 +32,7 @@ export function SignupForm() {
   const [form, setForm] = useState(initial);
   const [errors, setErrors] = useState<SignupErrors>({});
   const [formError, setFormError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"email" | "google" | null>(null);
   const [accountCreated, setAccountCreated] = useState(false);
   const [serverSessionReady, setServerSessionReady] = useState(false);
 
@@ -48,7 +48,7 @@ export function SignupForm() {
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
-    setPending(true);
+    setPendingAction("email");
 
     let created = false;
     try {
@@ -85,7 +85,7 @@ export function SignupForm() {
           ? "Your account was created, but setup did not finish. Continue to your profile to retry setup or resend verification."
           : describeAuthError(error as { code?: string; message?: string }, "signup"),
       );
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
@@ -95,7 +95,7 @@ export function SignupForm() {
       setFormError("Confirm the age attestation and marketplace agreement before continuing with Google.");
       return;
     }
-    setPending(true);
+    setPendingAction("google");
     try {
       const result = await signInWithPopup(getFirebaseClientAuth(), new GoogleAuthProvider());
       await establishServerSession(result.user);
@@ -113,7 +113,7 @@ export function SignupForm() {
       router.refresh();
     } catch (error) {
       setFormError(describeAuthError(error as { code?: string; message?: string }, "signup"));
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
@@ -133,7 +133,7 @@ export function SignupForm() {
   }
 
   return (
-    <form className="grid gap-6" method="post" onSubmit={handleSubmit}>
+    <form aria-busy={pendingAction !== null} className="grid gap-6" method="post" onSubmit={handleSubmit}>
       <p className="rounded-lg bg-zinc-100 p-3 text-xs leading-5 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
         Create an account with your email. Confirm you’re 18 or older to unlock posting and applying.
       </p>
@@ -283,8 +283,15 @@ export function SignupForm() {
       ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Button disabled={pending} type="submit">
-          {pending ? "Creating account…" : "Create account"} <ArrowRight className="h-4 w-4" />
+        <Button aria-busy={pendingAction === "email"} disabled={pendingAction !== null} type="submit">
+          {pendingAction === "email" ? (
+            <>
+              <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+              Creating account…
+            </>
+          ) : (
+            <>Create account <ArrowRight aria-hidden="true" className="h-4 w-4" /></>
+          )}
         </Button>
         <Button asChild type="button" variant="outline">
           <Link href="/login">I already have an account</Link>
@@ -293,14 +300,24 @@ export function SignupForm() {
 
       {googleEnabled ? (
         <Button
-          disabled={pending}
+          aria-busy={pendingAction === "google"}
+          disabled={pendingAction !== null}
           onClick={() => void handleGoogleSignUp()}
           type="button"
           variant="outline"
         >
-          Continue with Google
+          {pendingAction === "google" ? (
+            <>
+              <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+              Creating account with Google…
+            </>
+          ) : "Continue with Google"}
         </Button>
       ) : null}
+
+      <span className="sr-only" role="status">
+        {pendingAction === "email" ? "Creating account…" : pendingAction === "google" ? "Creating account with Google…" : ""}
+      </span>
     </form>
   );
 }
