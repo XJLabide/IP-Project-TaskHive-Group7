@@ -72,11 +72,11 @@ export function SignupForm() {
       }
 
       await sendEmailVerification(credential.user, {
-        url: `${window.location.origin}/profile`,
+        url: `${window.location.origin}/dashboard`,
         handleCodeInApp: false,
       });
 
-      router.replace("/profile");
+      router.replace("/dashboard");
       router.refresh();
     } catch (error) {
       if (created) setAccountCreated(true);
@@ -109,7 +109,7 @@ export function SignupForm() {
         }),
       });
       if (!profileResponse.ok) throw new Error("Profile setup did not finish.");
-      router.push("/profile");
+      router.replace("/dashboard");
       router.refresh();
     } catch (error) {
       setFormError(describeAuthError(error as { code?: string; message?: string }, "signup"));

@@ -45,7 +45,7 @@ export function VerifyEmailForm() {
         setPending(false);
         setVerified(true);
         if (currentUser) {
-          router.replace("/profile");
+          router.replace("/dashboard");
           router.refresh();
         }
       })
@@ -71,7 +71,7 @@ export function VerifyEmailForm() {
     setPending(true);
     try {
       await sendEmailVerification(user, {
-        url: `${window.location.origin}/profile`,
+        url: `${window.location.origin}/dashboard`,
         handleCodeInApp: false,
       });
       setSent(true);
@@ -90,10 +90,10 @@ export function VerifyEmailForm() {
     return (
       <div className="grid gap-3" role="status">
         <p className="rounded-lg bg-[#75D333]/15 p-3 text-sm text-zinc-700 dark:text-zinc-200">
-          Your email is verified. {user ? "Your profile is ready." : "Sign in to continue to your profile."}
+          Your email is verified. {user ? "Your dashboard is ready." : "Sign in to continue to your dashboard."}
         </p>
         <Button asChild>
-          <Link href={user ? "/profile" : "/login"}>{user ? "Go to profile" : "Sign in"}</Link>
+          <Link href={user ? "/dashboard" : "/login"}>{user ? "Go to dashboard" : "Sign in"}</Link>
         </Button>
       </div>
     );
