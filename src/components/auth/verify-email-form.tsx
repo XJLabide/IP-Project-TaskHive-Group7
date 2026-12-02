@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
+import { Check } from "lucide-react";
 import { applyActionCode, onAuthStateChanged, reload, sendEmailVerification, type User } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/auth/firebase-client";
@@ -130,16 +131,7 @@ export function VerifyEmailForm() {
 
   if (verified) {
     return (
-      <div className="grid gap-3" role="status">
-        <p className="rounded-lg bg-[#75D333]/15 p-3 text-sm text-zinc-700 dark:text-zinc-200">
-          Your email is verified.
-        </p>
-        {sessionRefreshError ? (
-          <p className="rounded-lg border border-[#F04452]/40 bg-[#F04452]/10 p-3 text-sm font-medium text-[#a01a26] dark:text-[#F04452]" role="alert">
-            {sessionRefreshError}
-          </p>
-        ) : null}
-      </div>
+      <VerificationSuccessModal sessionRefreshError={sessionRefreshError} />
     );
   }
 
@@ -174,5 +166,58 @@ export function VerifyEmailForm() {
       {error ? <p className="rounded-lg bg-[#F04452]/10 p-3 text-sm text-[#a01a26] dark:text-[#F04452]" role="alert">{error}</p> : null}
       <Button disabled={pending} type="submit">{pending ? "Sending…" : "Send verification link"}</Button>
     </form>
+  );
+}
+
+function VerificationSuccessModal({ sessionRefreshError }: { sessionRefreshError: string }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [dismissed, setDismissed] = useState(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dismissed && dialog && !dialog.open) dialog.showModal();
+  }, [dismissed]);
+
+  return (
+    <>
+      <div className="grid gap-3" role="status">
+        <p className="rounded-lg bg-[#75D333]/15 p-3 text-sm text-zinc-700 dark:text-zinc-200">
+          Your email is verified.
+        </p>
+        {sessionRefreshError ? (
+          <p className="rounded-lg border border-[#F04452]/40 bg-[#F04452]/10 p-3 text-sm font-medium text-[#a01a26] dark:text-[#F04452]" role="alert">
+            {sessionRefreshError}
+          </p>
+        ) : null}
+      </div>
+
+      <dialog
+        aria-labelledby="verification-success-title"
+        aria-modal="true"
+        className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+        onClose={() => setDismissed(true)}
+        ref={dialogRef}
+      >
+        <div className="grid gap-4 p-6">
+          <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full bg-[#75D333]/15 text-[#2f6b12] dark:text-[#75D333]">
+            <Check className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-lg font-semibold" id="verification-success-title">Email verified</h2>
+            <p className="mt-1 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+              {sessionRefreshError ? "Your email is verified." : "Your email is verified and your account status is updated."}
+            </p>
+          </div>
+          {sessionRefreshError ? (
+            <p className="rounded-lg border border-[#F04452]/40 bg-[#F04452]/10 p-3 text-sm font-medium text-[#a01a26] dark:text-[#F04452]" role="alert">
+              {sessionRefreshError}
+            </p>
+          ) : null}
+          <Button autoFocus className="w-full" onClick={() => dialogRef.current?.close()} type="button">
+            Done
+          </Button>
+        </div>
+      </dialog>
+    </>
   );
 }
