@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Check } from "lucide-react";
 import { applyActionCode, onAuthStateChanged, reload, sendEmailVerification, type User } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
@@ -170,6 +170,7 @@ export function VerifyEmailForm() {
 }
 
 function VerificationSuccessModal({ sessionRefreshError }: { sessionRefreshError: string }) {
+  const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [dismissed, setDismissed] = useState(false);
 
@@ -195,7 +196,10 @@ function VerificationSuccessModal({ sessionRefreshError }: { sessionRefreshError
         aria-labelledby="verification-success-title"
         aria-modal="true"
         className="fixed inset-0 z-50 m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-zinc-950/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
-        onClose={() => setDismissed(true)}
+        onClose={() => {
+          setDismissed(true);
+          router.replace("/dashboard");
+        }}
         ref={dialogRef}
       >
         <div className="grid gap-4 p-6">
