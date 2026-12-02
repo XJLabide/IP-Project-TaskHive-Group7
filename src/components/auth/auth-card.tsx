@@ -6,10 +6,14 @@ export function AuthCard({
   title,
   description,
   children,
+  backHref = "/login",
+  backLabel = "Back to sign in",
 }: {
   title: string;
   description: string;
   children: React.ReactNode;
+  backHref?: string;
+  backLabel?: string;
 }) {
   return (
     <main className="grid min-h-dvh place-items-center bg-zinc-100 px-4 py-10 dark:bg-zinc-950">
@@ -27,9 +31,9 @@ export function AuthCard({
         <p className="mt-4 text-center text-sm text-zinc-600 dark:text-zinc-400">
           <Link
             className="font-semibold text-zinc-950 underline underline-offset-4 dark:text-zinc-100"
-            href="/login"
+            href={backHref}
           >
-            Back to sign in
+            {backLabel}
           </Link>
         </p>
       </div>

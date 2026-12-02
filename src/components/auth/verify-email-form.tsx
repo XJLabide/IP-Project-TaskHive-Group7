@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { applyActionCode, onAuthStateChanged, reload, sendEmailVerification, type User } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/auth/firebase-client";
@@ -10,55 +10,93 @@ import { describeAuthError } from "@/lib/auth/messages";
 import { Button } from "@/components/ui/button";
 
 export function VerifyEmailForm() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const mode = searchParams.get("mode");
   const actionCodeFromUrl = searchParams.get("oobCode") ?? "";
+  const verificationCompleteFromLink = searchParams.get("verificationComplete") === "1";
   const [user, setUser] = useState<User | null>(null);
-  const [pending, setPending] = useState(Boolean(actionCodeFromUrl));
+  const [authReady, setAuthReady] = useState(false);
+  const [pending, setPending] = useState(Boolean(actionCodeFromUrl) || verificationCompleteFromLink);
+  const [verificationInProgress, setVerificationInProgress] = useState(Boolean(actionCodeFromUrl) || verificationCompleteFromLink);
   const [sent, setSent] = useState(false);
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState("");
+  const [sessionRefreshError, setSessionRefreshError] = useState("");
+  const handledVerification = useRef(false);
 
   useEffect(() => {
     if (!isFirebaseClientConfigured()) return;
     const auth = getFirebaseClientAuth();
-    const unsubscribe = onAuthStateChanged(auth, setUser);
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+    });
     return unsubscribe;
   }, []);
 
   useEffect(() => {
-    if (!isFirebaseClientConfigured()) return;
-    if (mode !== "verifyEmail" || !actionCodeFromUrl) return;
+    const hasActionCode = mode === "verifyEmail" && Boolean(actionCodeFromUrl);
+    if (!isFirebaseClientConfigured() || !authReady) return;
+    if (!hasActionCode && !verificationCompleteFromLink) return;
+    if (handledVerification.current) return;
 
-    window.history.replaceState(null, "", window.location.pathname);
+    handledVerification.current = true;
     let active = true;
 
-    void applyActionCode(getFirebaseClientAuth(), actionCodeFromUrl)
-      .then(async () => {
+    void (async () => {
+      let actionWasApplied = false;
+      try {
+        if (hasActionCode) {
+          await applyActionCode(getFirebaseClientAuth(), actionCodeFromUrl);
+          actionWasApplied = true;
+        }
+        if (!active) return;
+
         const currentUser = getFirebaseClientAuth().currentUser;
+        let emailIsVerified = actionWasApplied;
+
         if (currentUser) {
-          await reload(currentUser);
-          await establishServerSession(currentUser);
+          try {
+            await reload(currentUser);
+            emailIsVerified = emailIsVerified || currentUser.emailVerified;
+            if (currentUser.emailVerified) {
+              await establishServerSession(currentUser, true);
+              if (!active) return;
+              setUser(currentUser);
+              setSessionRefreshError("");
+            } else if (actionWasApplied) {
+              setSessionRefreshError("Your email is verified, but TaskHive couldn't refresh your account yet. Return to the dashboard and reload to see the update.");
+            }
+          } catch {
+            if (!emailIsVerified) throw new Error("We couldn't confirm that your email is verified in this browser.");
+            if (!active) return;
+            setSessionRefreshError("Your email is verified, but TaskHive couldn't refresh your session. Return to the dashboard and reload to see the update.");
+          }
         }
+
         if (!active) return;
         setPending(false);
+        setVerificationInProgress(false);
+        if (!emailIsVerified) {
+          setError("We couldn't confirm that your email is verified in this browser. Return to TaskHive and refresh your verification status.");
+          return;
+        }
         setVerified(true);
-        if (currentUser) {
-          router.replace("/dashboard");
-          router.refresh();
-        }
-      })
-      .catch((verificationError: unknown) => {
+        setError("");
+      } catch (verificationError: unknown) {
         if (!active) return;
         setPending(false);
+        setVerificationInProgress(false);
         setError(describeAuthError(verificationError as { code?: string; message?: string }, "email"));
-      });
+      } finally {
+        if (active) window.history.replaceState(null, "", window.location.pathname);
+      }
+    })();
 
     return () => {
       active = false;
     };
-  }, [actionCodeFromUrl, mode, router]);
+  }, [actionCodeFromUrl, authReady, mode, verificationCompleteFromLink]);
 
   async function handleResend(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,7 +109,7 @@ export function VerifyEmailForm() {
     setPending(true);
     try {
       await sendEmailVerification(user, {
-        url: `${window.location.origin}/dashboard`,
+        url: `${window.location.origin}/verify-email?verificationComplete=1`,
         handleCodeInApp: false,
       });
       setSent(true);
@@ -86,20 +124,26 @@ export function VerifyEmailForm() {
     return <p className="text-sm text-zinc-600 dark:text-zinc-400">Firebase Authentication is not configured for this deployment.</p>;
   }
 
+  if (!authReady) {
+    return <p className="text-sm text-zinc-500" role="status">Checking your account…</p>;
+  }
+
   if (verified) {
     return (
       <div className="grid gap-3" role="status">
         <p className="rounded-lg bg-[#75D333]/15 p-3 text-sm text-zinc-700 dark:text-zinc-200">
-          Your email is verified. {user ? "Your dashboard is ready." : "Sign in to continue to your dashboard."}
+          Your email is verified.
         </p>
-        <Button asChild>
-          <Link href={user ? "/dashboard" : "/login"}>{user ? "Go to dashboard" : "Sign in"}</Link>
-        </Button>
+        {sessionRefreshError ? (
+          <p className="rounded-lg border border-[#F04452]/40 bg-[#F04452]/10 p-3 text-sm font-medium text-[#a01a26] dark:text-[#F04452]" role="alert">
+            {sessionRefreshError}
+          </p>
+        ) : null}
       </div>
     );
   }
 
-  if (pending && actionCodeFromUrl) {
+  if (pending && verificationInProgress) {
     return <p className="text-sm text-zinc-500" role="status">Verifying your email…</p>;
   }
 

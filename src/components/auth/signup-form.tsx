@@ -72,7 +72,7 @@ export function SignupForm() {
       }
 
       await sendEmailVerification(credential.user, {
-        url: `${window.location.origin}/dashboard`,
+        url: `${window.location.origin}/verify-email?verificationComplete=1`,
         handleCodeInApp: false,
       });
 
