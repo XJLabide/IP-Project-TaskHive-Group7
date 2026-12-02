@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type ChangeEvent, type FormEvent } from "react";
-import { BadgeCheck, FileWarning, ShieldCheck } from "lucide-react";
+import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { BadgeCheck, FileWarning, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -18,7 +18,7 @@ const toneClass: Record<VerificationTone, string> = {
 type VerificationCardProps = {
   viewer: ViewerSnapshot;
   interactive?: boolean;
-  onStartVerification?: (file: File) => void | Promise<boolean>;
+  onStartVerification?: (file: File) => void | Promise<boolean | string>;
   onSubmitAppeal?: (note: string) => void | Promise<boolean>;
 };
 
@@ -39,10 +39,19 @@ export function VerificationCard({
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const idImageInputRef = useRef<HTMLInputElement>(null);
 
   function selectIdImage(event: ChangeEvent<HTMLInputElement>) {
     setIdImage(event.currentTarget.files?.[0] ?? null);
+    setConsent(false);
     setError("");
+  }
+
+  function removeIdImage() {
+    setIdImage(null);
+    setConsent(false);
+    setError("");
+    if (idImageInputRef.current) idImageInputRef.current.value = "";
   }
 
   async function handleStart(event: FormEvent<HTMLFormElement>) {
@@ -58,8 +67,10 @@ export function VerificationCard({
     setError("");
     setUploading(true);
     try {
-      const ok = await onStartVerification?.(idImage);
-      if (ok === false) {
+      const result = await onStartVerification?.(idImage);
+      if (typeof result === "string") {
+        setError(result);
+      } else if (result === false) {
         setError("Could not submit your ID. Check your connection and try again.");
       }
     } catch {
@@ -107,15 +118,34 @@ export function VerificationCard({
             <label className="grid gap-2 text-sm font-medium">
               Upload one photo of a valid, unexpired government-issued ID
               <input
-                accept="image/jpeg,image/png,image/webp"
+                accept="image/jpeg,image/jpg,.jpg,.jpeg,image/png,.png,image/webp,.webp"
                 className="block w-full cursor-pointer rounded-lg border border-zinc-300 bg-white p-2 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-zinc-100 file:px-3 file:py-2 file:text-sm file:font-semibold dark:border-zinc-700 dark:bg-zinc-950 dark:file:bg-zinc-800"
                 disabled={!interactive || uploading}
                 onChange={selectIdImage}
                 required
+                ref={idImageInputRef}
                 type="file"
               />
               <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP · up to 8 MB. Make sure your name and photo are clear.</span>
             </label>
+            {idImage ? (
+              <div className="flex min-w-0 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
+                <p className="min-w-0 flex-1 truncate text-xs text-zinc-600 dark:text-zinc-300" title={idImage.name}>
+                  {idImage.name}
+                </p>
+                <Button
+                  aria-label="Remove attached ID image"
+                  className="shrink-0"
+                  disabled={uploading}
+                  onClick={removeIdImage}
+                  size="sm"
+                  type="button"
+                  variant="ghost"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : null}
             <label className="flex items-start gap-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
               <input checked={consent} className="mt-1 accent-[#D19300]" disabled={!interactive || uploading} onChange={(event) => setConsent(event.target.checked)} type="checkbox" />
               <span>I consent to TaskHive storing this ID image for verification review and showing it to authorized Admins. The image will be deleted after an Admin decides.</span>

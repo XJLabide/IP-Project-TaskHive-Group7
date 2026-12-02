@@ -7,10 +7,10 @@ export const runtime = "nodejs";
 
 const maxImageBytes = 8 * 1024 * 1024;
 
-function imageFormat(file: File, bytes: Uint8Array): "jpg" | "png" | "webp" | null {
-  if (file.type === "image/jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
-  if (file.type === "image/png" && bytes.subarray(0, 8).join(",") === "137,80,78,71,13,10,26,10") return "png";
-  if (file.type === "image/webp" && bytes.length >= 12 && new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" && new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP") return "webp";
+function imageFormat(bytes: Uint8Array): "jpg" | "png" | "webp" | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return "jpg";
+  if (bytes.subarray(0, 8).join(",") === "137,80,78,71,13,10,26,10") return "png";
+  if (bytes.length >= 12 && new TextDecoder().decode(bytes.subarray(0, 4)) === "RIFF" && new TextDecoder().decode(bytes.subarray(8, 12)) === "WEBP") return "webp";
   return null;
 }
 
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
   if (file.size === 0 || file.size > maxImageBytes) return NextResponse.json({ error: "The ID image must be between 1 byte and 8 MB." }, { status: 413 });
 
   const bytes = new Uint8Array(await file.arrayBuffer());
-  const format = imageFormat(file, bytes);
+  const format = imageFormat(bytes);
   if (!format) return NextResponse.json({ error: "Upload a valid JPG, PNG, or WebP image." }, { status: 415 });
 
   let document: Awaited<ReturnType<typeof uploadVerificationDocument>>;

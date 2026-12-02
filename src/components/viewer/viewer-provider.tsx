@@ -24,7 +24,7 @@ type ViewerContextValue = {
   previewKind: PreviewKind | null;
   isPreview: boolean;
   setPreviewKind: (kind: PreviewKind | null) => void;
-  startVerification: (file: File) => Promise<boolean>;
+  startVerification: (file: File) => Promise<boolean | string>;
   submitAppeal: (note: string) => Promise<boolean>;
 };
 
@@ -122,7 +122,10 @@ export function ViewerProvider({
       form.append("document", file);
       form.append("consent", "true");
       const response = await fetch("/api/verification/document", { method: "POST", body: form });
-      if (!response.ok) return false;
+      if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
+        return typeof body?.error === "string" ? body.error : false;
+      }
       router.refresh();
       return true;
     } catch {
