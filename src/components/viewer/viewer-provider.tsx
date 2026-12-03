@@ -123,6 +123,7 @@ export function ViewerProvider({
       form.append("consent", "true");
       const response = await fetch("/api/verification/document", { method: "POST", body: form });
       if (!response.ok) {
+        if (response.status === 413) return "The image is too large for production upload. Choose a smaller JPG, PNG, or WebP.";
         const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
         return typeof body?.error === "string" ? body.error : false;
       }

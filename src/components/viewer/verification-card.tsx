@@ -5,6 +5,7 @@ import { BadgeCheck, FileWarning, ShieldCheck, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { prepareIdImageForUpload } from "@/lib/verification/prepare-id-image";
 import { verificationSummary, type VerificationTone } from "@/lib/viewer/presentation";
 import type { ViewerSnapshot } from "@/lib/viewer/presentation";
 
@@ -67,14 +68,15 @@ export function VerificationCard({
     setError("");
     setUploading(true);
     try {
-      const result = await onStartVerification?.(idImage);
+      const uploadImage = await prepareIdImageForUpload(idImage);
+      const result = await onStartVerification?.(uploadImage);
       if (typeof result === "string") {
         setError(result);
       } else if (result === false) {
         setError("Could not submit your ID. Check your connection and try again.");
       }
-    } catch {
-      setError("Could not submit your ID. Check your connection and try again.");
+    } catch (uploadError) {
+      setError(uploadError instanceof Error ? uploadError.message : "Could not submit your ID. Check your connection and try again.");
     } finally {
       setUploading(false);
     }
@@ -126,7 +128,7 @@ export function VerificationCard({
                 ref={idImageInputRef}
                 type="file"
               />
-              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP · up to 8 MB. Make sure your name and photo are clear.</span>
+              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP · up to 8 MB. Larger images are optimized on your device before upload.</span>
             </label>
             {idImage ? (
               <div className="flex min-w-0 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
