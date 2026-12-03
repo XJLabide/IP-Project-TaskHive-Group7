@@ -31,6 +31,16 @@ export function adminTaskStatusLabel(status: string): string {
   return taskStatusLabels[status] ?? status.replaceAll("_", " ").toLowerCase();
 }
 
+const userStatusLabels: Record<string, string> = {
+  ACTIVE: "Active",
+  SUSPENDED: "Suspended",
+  PENDING_VERIFICATION: "Pending verification",
+};
+
+export function adminUserStatusLabel(status: string): string {
+  return userStatusLabels[status] ?? status.replaceAll("_", " ").toLowerCase();
+}
+
 export function caseStatusTone(status: string): SupportTone {
   if (status === "OPEN" || status === "REVIEWING") return "pending";
   if (status === "RESOLVED") return "positive";

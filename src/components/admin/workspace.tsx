@@ -7,6 +7,7 @@ import type { SupportOutcome } from "@/lib/support/rules";
 import {
   adminActionLabel,
   adminTaskStatusLabel,
+  adminUserStatusLabel,
   caseStatusTone,
   dueLabel,
   resolutionLabel,
@@ -19,6 +20,8 @@ import { getAdminSection, getAdminTotals, type AdminPagination } from "@/lib/sup
 import { adminPageHref, adminSectionLabels, adminSections, type AdminPages, type AdminSection } from "@/lib/support/pagination";
 import { REVIEW_TARGET_BUSINESS_DAYS } from "@/lib/support/rules";
 import { VerificationQueue } from "@/components/admin/verification-queue";
+import { AdminTabs } from "@/components/admin/admin-tabs";
+import { AdminSectionSkeleton } from "@/components/admin/admin-section-skeleton";
 
 type AdminTab = AdminSection | "identityChecks";
 const adminTabSections: AdminTab[] = ["recentTasks", "recentUsers", "identityChecks", "cancellations", "disputes", "reports", "verificationAppeals", "recentDecisions"];
@@ -81,13 +84,6 @@ function SectionError({ title, section, pages }: { title: string; section: Admin
     <h2 className="text-lg font-bold">{title} could not load</h2>
     <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">Other sections are still available. Try loading this workspace again.</p>
     <a className="mt-3 inline-block rounded text-sm font-semibold underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-[#D19300]" href={adminPaginationHref(section === "totals" ? "cancellations" : section, pages[section as AdminSection] ?? 1, pages)}>Try again</a>
-  </section>;
-}
-
-function SectionLoading({ title }: { title: string }) {
-  return <section className="min-w-0 rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900" aria-busy="true" role="status">
-    <h2 className="text-lg font-bold">{title}</h2><span className="sr-only">Loading {title.toLowerCase()}…</span>
-    <div aria-hidden="true" className="mt-4 grid gap-3">{[0,1].map(i => <div key={i} className="h-24 rounded-xl bg-zinc-100 motion-safe:animate-pulse dark:bg-zinc-800" />)}</div>
   </section>;
 }
 
@@ -395,7 +391,7 @@ async function RecentUsersSection({ pages }: { pages: AdminPages }) {
                         <div>
                           <p className="text-sm font-semibold">{user.name}</p>
                           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                            {user.isAdmin ? "Admin" : "Participant"} · {user.status}
+                            {user.isAdmin ? "Admin" : "Participant"} · {adminUserStatusLabel(user.status)}
                           </p>
                         </div>
                         {!user.isAdmin ? (
@@ -498,13 +494,13 @@ function adminPaginationHref(section: AdminSection, page: number, pages: AdminPa
 
 export function AdminWorkspace({ pages = {}, activeSection = "recentTasks" }: { pages?: AdminPages; activeSection?: AdminTab }) {
   const queuePanels: Record<AdminSection, React.ReactNode> = {
-    cancellations: <Suspense key={`cancellations-${pages.cancellations ?? 1}`} fallback={<SectionLoading title="Cancellation requests" />}><CancellationsSection pages={pages} /></Suspense>,
-    disputes: <Suspense key={`disputes-${pages.disputes ?? 1}`} fallback={<SectionLoading title="Completion disputes" />}><DisputesSection pages={pages} /></Suspense>,
-    reports: <Suspense key={`reports-${pages.reports ?? 1}`} fallback={<SectionLoading title="Reports" />}><ReportsSection pages={pages} /></Suspense>,
-    verificationAppeals: <Suspense key={`verificationAppeals-${pages.verificationAppeals ?? 1}`} fallback={<SectionLoading title="Verification appeals" />}><VerificationAppealsSection pages={pages} /></Suspense>,
-    recentTasks: <Suspense key={`recentTasks-${pages.recentTasks ?? 1}`} fallback={<SectionLoading title="Recent tasks" />}><RecentTasksSection pages={pages} /></Suspense>,
-    recentUsers: <Suspense key={`recentUsers-${pages.recentUsers ?? 1}`} fallback={<SectionLoading title="Users" />}><RecentUsersSection pages={pages} /></Suspense>,
-    recentDecisions: <Suspense key={`recentDecisions-${pages.recentDecisions ?? 1}`} fallback={<SectionLoading title="Recent decisions" />}><RecentDecisionsSection pages={pages} /></Suspense>,
+    cancellations: <Suspense key={`cancellations-${pages.cancellations ?? 1}`} fallback={<AdminSectionSkeleton title="Cancellation requests" />}><CancellationsSection pages={pages} /></Suspense>,
+    disputes: <Suspense key={`disputes-${pages.disputes ?? 1}`} fallback={<AdminSectionSkeleton title="Completion disputes" />}><DisputesSection pages={pages} /></Suspense>,
+    reports: <Suspense key={`reports-${pages.reports ?? 1}`} fallback={<AdminSectionSkeleton title="Reports" />}><ReportsSection pages={pages} /></Suspense>,
+    verificationAppeals: <Suspense key={`verificationAppeals-${pages.verificationAppeals ?? 1}`} fallback={<AdminSectionSkeleton title="Verification appeals" />}><VerificationAppealsSection pages={pages} /></Suspense>,
+    recentTasks: <Suspense key={`recentTasks-${pages.recentTasks ?? 1}`} fallback={<AdminSectionSkeleton title="Recent tasks" />}><RecentTasksSection pages={pages} /></Suspense>,
+    recentUsers: <Suspense key={`recentUsers-${pages.recentUsers ?? 1}`} fallback={<AdminSectionSkeleton title="Users" />}><RecentUsersSection pages={pages} /></Suspense>,
+    recentDecisions: <Suspense key={`recentDecisions-${pages.recentDecisions ?? 1}`} fallback={<AdminSectionSkeleton title="Recent decisions" />}><RecentDecisionsSection pages={pages} /></Suspense>,
   };
 
   return (
@@ -522,26 +518,16 @@ export function AdminWorkspace({ pages = {}, activeSection = "recentTasks" }: { 
             disputes target review within {REVIEW_TARGET_BUSINESS_DAYS} business days.
           </p>
         </section>
-        <Suspense fallback={<SectionLoading title="Marketplace totals" />}>
+        <Suspense fallback={<AdminSectionSkeleton title="Marketplace totals" />}>
           <TotalsSection pages={pages} />
         </Suspense>
-        <nav aria-label="Admin sections" className="flex gap-1 overflow-x-auto border-b border-zinc-200 pb-px dark:border-zinc-800">
-          {adminTabSections.map((section) => (
-            <Link
-              aria-current={activeSection === section ? "page" : undefined}
-              className={`shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD50D] ${activeSection === section ? "border-[#D19300] text-zinc-950 dark:border-[#FFD50D] dark:text-zinc-50" : "border-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"}`}
-              href={adminSectionHref(section, pages)}
-              key={section}
-              prefetch={false}
-              scroll={false}
-            >
-              {adminTabLabels[section]}
-            </Link>
-          ))}
-        </nav>
-        <div aria-label={adminTabLabels[activeSection]} className="min-w-0">
+        <AdminTabs
+          activeSection={activeSection}
+          key={activeSection}
+          tabs={adminTabSections.map((section) => ({ id: section, label: adminTabLabels[section], href: adminSectionHref(section, pages) }))}
+        >
           {activeSection === "identityChecks" ? <VerificationQueue /> : queuePanels[activeSection]}
-        </div>
+        </AdminTabs>
       </div>
     </AppShell>
   );
