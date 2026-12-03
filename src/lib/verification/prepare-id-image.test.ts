@@ -1,54 +1,26 @@
 /** @vitest-environment jsdom */
 
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { expect, it } from "vitest";
 import { prepareIdImageForUpload } from "./prepare-id-image";
 
-const canvasContext = {
-  fillStyle: "#fff",
-  imageSmoothingQuality: "high",
-  fillRect: vi.fn(),
-  drawImage: vi.fn(),
-} as unknown as CanvasRenderingContext2D;
+it("preserves an original image below the 8 MB bucket limit", () => {
+  const file = new File([new Uint8Array(5 * 1024 * 1024)], "clear-id.jpg", { type: "image/jpeg" });
 
-beforeEach(() => {
-  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => canvasContext);
-  vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation((callback) => {
-    callback(new Blob([Uint8Array.of(0xff, 0xd8, 0xff)], { type: "image/jpeg" }));
-  });
-  vi.stubGlobal("createImageBitmap", vi.fn().mockResolvedValue({
-    width: 3200,
-    height: 2400,
-    close: vi.fn(),
-  }));
+  expect(prepareIdImageForUpload(file)).toBe(file);
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+it("normalizes JPG files reported with the nonstandard image/jpg MIME type", async () => {
+  const file = new File(["sample image"], "sample.jpg", { type: "image/jpg" });
 
-it("passes through images that fit below the production function limit", async () => {
-  const file = new File(["small image"], "id.jpg", { type: "image/jpeg" });
+  const prepared = prepareIdImageForUpload(file);
 
-  await expect(prepareIdImageForUpload(file)).resolves.toBe(file);
-  expect(createImageBitmap).not.toHaveBeenCalled();
-});
-
-it("optimizes larger images into a JPEG below the function body limit", async () => {
-  const file = new File([new Uint8Array(5 * 1024 * 1024)], "id.png", { type: "image/png" });
-
-  const prepared = await prepareIdImageForUpload(file);
-
-  expect(prepared.name).toBe("id.jpg");
   expect(prepared.type).toBe("image/jpeg");
-  expect(prepared.size).toBeLessThanOrEqual(4 * 1024 * 1024);
-  expect(createImageBitmap).toHaveBeenCalledWith(file);
-  expect(canvasContext.drawImage).toHaveBeenCalled();
+  expect(prepared.name).toBe(file.name);
+  expect(await prepared.text()).toBe(await file.text());
 });
 
-it("rejects source images larger than the advertised 8 MB limit", async () => {
+it("rejects source images larger than the 8 MB bucket limit", () => {
   const file = new File([new Uint8Array(8 * 1024 * 1024 + 1)], "id.jpg", { type: "image/jpeg" });
 
-  await expect(prepareIdImageForUpload(file)).rejects.toThrow("ID image must be 8 MB or smaller.");
-  expect(createImageBitmap).not.toHaveBeenCalled();
+  expect(() => prepareIdImageForUpload(file)).toThrow("ID image must be 8 MB or smaller.");
 });

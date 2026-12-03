@@ -18,8 +18,13 @@ export async function GET(request: Request, context: { params: Promise<{ userId:
     return NextResponse.json({ error: "No pending ID image is available." }, { status: 404 });
   }
 
-  return NextResponse.redirect(verificationDocumentUrl(record.idDocumentPublicId, record.idDocumentFormat), {
-    status: 302,
-    headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
-  });
+  try {
+    const documentUrl = await verificationDocumentUrl(record.idDocumentPublicId, record.idDocumentFormat);
+    return NextResponse.redirect(documentUrl, {
+      status: 302,
+      headers: { "Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer" },
+    });
+  } catch {
+    return NextResponse.json({ error: "Secure ID image is unavailable." }, { status: 503 });
+  }
 }

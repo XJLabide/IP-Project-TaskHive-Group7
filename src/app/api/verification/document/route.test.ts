@@ -1,62 +1,94 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { requireCapability, applyVerificationEvent, uploadVerificationDocument, deleteVerificationDocument } = vi.hoisted(() => ({
+const {
+  requireCapability,
+  applyVerificationEvent,
+  deleteVerificationDocument,
+  isOwnedVerificationUploadPath,
+  supabaseVerificationDocumentId,
+  verifySupabaseVerificationUpload,
+  findVerification,
+} = vi.hoisted(() => ({
   requireCapability: vi.fn(),
   applyVerificationEvent: vi.fn(),
-  uploadVerificationDocument: vi.fn(),
   deleteVerificationDocument: vi.fn(),
+  isOwnedVerificationUploadPath: vi.fn(),
+  supabaseVerificationDocumentId: vi.fn(),
+  verifySupabaseVerificationUpload: vi.fn(),
+  findVerification: vi.fn(),
 }));
 
 vi.mock("@/lib/api/response", () => ({ requireCapability }));
+vi.mock("@/lib/prisma", () => ({ prisma: { taskerVerification: { findUnique: findVerification } } }));
 vi.mock("@/lib/verification/service", () => ({ applyVerificationEvent }));
-vi.mock("@/lib/verification/document", () => ({ uploadVerificationDocument, deleteVerificationDocument }));
+vi.mock("@/lib/verification/document", () => ({
+  deleteVerificationDocument,
+  isOwnedVerificationUploadPath,
+  SupabaseStorageNotConfiguredError: class extends Error {},
+  supabaseVerificationDocumentId,
+  verifySupabaseVerificationUpload,
+}));
 
-import { POST } from "./route";
+import { DELETE, POST } from "./route";
+
+const path = "tasker_1/123e4567-e89b-12d3-a456-426614174000.jpg";
+const document = {
+  publicId: `supabase:${path}`,
+  format: "jpg",
+  uploadedAt: new Date("2026-01-01T00:00:00.000Z"),
+};
+
+function request(method: string, body: unknown) {
+  return new Request("https://taskhive.example/api/verification/document", {
+    method,
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
   requireCapability.mockResolvedValue({ actor: { id: "tasker_1" }, response: null });
-  uploadVerificationDocument.mockResolvedValue({
-    publicId: "taskhive/verification/tasker_1/id",
-    format: "jpg",
-    uploadedAt: new Date("2026-01-01T00:00:00.000Z"),
-  });
+  isOwnedVerificationUploadPath.mockReturnValue(true);
+  supabaseVerificationDocumentId.mockImplementation((objectPath: string) => `supabase:${objectPath}`);
+  verifySupabaseVerificationUpload.mockResolvedValue(document);
   applyVerificationEvent.mockResolvedValue({ ok: true, state: { status: "pending" } });
+  findVerification.mockResolvedValue(null);
 });
 
-it("accepts JPEG signature bytes when the browser reports image/jpg", async () => {
-  const jpegBytes = Uint8Array.of(0xff, 0xd8, 0xff);
-  const file = new File([jpegBytes], "id.jpg", { type: "image/jpg" });
-  const form = new FormData();
-  form.set("document", file);
-  form.set("consent", "true");
-
-  const response = await POST(new Request("https://taskhive.example/api/verification/document", {
-    method: "POST",
-    body: form,
-  }));
+it("records the verified Supabase upload after consent", async () => {
+  const response = await POST(request("POST", { consent: true, path }));
 
   expect(response.status).toBe(202);
-  expect(uploadVerificationDocument).toHaveBeenCalledWith("tasker_1", Buffer.from(jpegBytes));
+  expect(verifySupabaseVerificationUpload).toHaveBeenCalledWith("tasker_1", path);
   expect(applyVerificationEvent).toHaveBeenCalledWith(
     "tasker_1",
     { type: "submitted" },
-    { document: expect.objectContaining({ format: "jpg", publicId: "taskhive/verification/tasker_1/id" }) },
+    { document: expect.objectContaining({ publicId: document.publicId, format: "jpg", consentedAt: expect.any(Date) }) },
   );
 });
 
-it("rejects files that do not have an allowed image signature", async () => {
-  const file = new File([Uint8Array.of(0x00, 0x01, 0x02)], "id.jpg", { type: "image/jpeg" });
-  const form = new FormData();
-  form.set("document", file);
-  form.set("consent", "true");
+it("does not create a verification record when the stored image is invalid", async () => {
+  verifySupabaseVerificationUpload.mockResolvedValue(null);
 
-  const response = await POST(new Request("https://taskhive.example/api/verification/document", {
-    method: "POST",
-    body: form,
-  }));
+  const response = await POST(request("POST", { consent: true, path }));
 
   expect(response.status).toBe(415);
-  expect(uploadVerificationDocument).not.toHaveBeenCalled();
+  expect(applyVerificationEvent).not.toHaveBeenCalled();
+});
+
+it("removes an unsubmitted upload owned by the signed-in user", async () => {
+  const response = await DELETE(request("DELETE", { path }));
+
+  expect(response.status).toBe(200);
+  expect(deleteVerificationDocument).toHaveBeenCalledWith(document.publicId);
+});
+
+it("does not remove an object already attached to a verification record", async () => {
+  findVerification.mockResolvedValue({ idDocumentPublicId: document.publicId });
+
+  const response = await DELETE(request("DELETE", { path }));
+
+  expect(response.status).toBe(409);
   expect(deleteVerificationDocument).not.toHaveBeenCalled();
 });

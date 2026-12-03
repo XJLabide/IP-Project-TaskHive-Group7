@@ -13,11 +13,21 @@ import { usePathname, useRouter } from "next/navigation";
 import { onAuthStateChanged } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/auth/firebase-client";
+import { getSupabaseClient } from "@/lib/supabase-client";
 import { viewerSnapshot } from "@/lib/viewer/presentation";
+import { verificationStorageBucket } from "@/lib/verification/storage-config";
 import { isPreviewSurface, previewKinds, previewViewer, type PreviewKind } from "@/lib/viewer/demo";
 import type { ViewerSnapshot } from "@/lib/viewer/presentation";
 
 const storageKey = "taskhive.viewer-preview.v1";
+
+async function removeUnsubmittedVerificationUpload(path: string) {
+  await fetch("/api/verification/document", {
+    method: "DELETE",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ path }),
+  }).catch(() => null);
+}
 
 type ViewerContextValue = {
   viewer: ViewerSnapshot;
@@ -117,20 +127,49 @@ export function ViewerProvider({
       return true;
     }
 
+    let unsubmittedPath: string | null = null;
     try {
-      const form = new FormData();
-      form.append("document", file);
-      form.append("consent", "true");
-      const response = await fetch("/api/verification/document", { method: "POST", body: form });
-      if (!response.ok) {
-        if (response.status === 413) return "The image is too large for production upload. Choose a smaller JPG, PNG, or WebP.";
-        const body = (await response.json().catch(() => null)) as { error?: unknown } | null;
-        return typeof body?.error === "string" ? body.error : false;
+      const headers = { "content-type": "application/json" };
+      const signedResponse = await fetch("/api/verification/document/upload-url", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ consent: true, contentType: file.type, size: file.size }),
+      });
+      const signedBody = (await signedResponse.json().catch(() => null)) as {
+        data?: { contentType: string; path: string; token: string };
+        error?: unknown;
+      } | null;
+      if (!signedResponse.ok || !signedBody?.data) {
+        return typeof signedBody?.error === "string" ? signedBody.error : false;
       }
+
+      const { contentType, path, token } = signedBody.data;
+      unsubmittedPath = path;
+      const uploadResult = await getSupabaseClient()
+        .storage
+        .from(verificationStorageBucket)
+        .uploadToSignedUrl(path, token, file, { contentType, upsert: false });
+      if (uploadResult.error) {
+        return "Secure ID upload failed. Choose the image again and retry.";
+      }
+
+      const completeResponse = await fetch("/api/verification/document", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ consent: true, path }),
+      });
+      const completeBody = (await completeResponse.json().catch(() => null)) as { error?: unknown } | null;
+      if (!completeResponse.ok) {
+        return typeof completeBody?.error === "string" ? completeBody.error : false;
+      }
+
+      unsubmittedPath = null;
       router.refresh();
       return true;
     } catch {
       return false;
+    } finally {
+      if (unsubmittedPath) await removeUnsubmittedVerificationUpload(unsubmittedPath);
     }
   }, [pathname, previewKind, router]);
 

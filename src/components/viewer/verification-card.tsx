@@ -128,7 +128,7 @@ export function VerificationCard({
                 ref={idImageInputRef}
                 type="file"
               />
-              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP · up to 8 MB. Larger images are optimized on your device before upload.</span>
+              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP · up to 8 MB. Make sure your name and photo are clear.</span>
             </label>
             {idImage ? (
               <div className="flex min-w-0 items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 p-2 dark:border-zinc-800 dark:bg-zinc-900">
