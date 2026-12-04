@@ -42,8 +42,8 @@ export const taskFieldLabels: Record<TaskField, string> = {
   hiringMode: "Hiring",
   locationLabel: "Approximate area",
   addressLine: "Exact address",
-  latitude: "Latitude",
-  longitude: "Longitude",
+  latitude: "Approximate service point",
+  longitude: "Approximate service point",
 };
 
 export function taskStatusClass(status: UiTaskStatus): string {

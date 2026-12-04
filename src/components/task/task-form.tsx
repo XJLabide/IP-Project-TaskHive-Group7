@@ -22,7 +22,7 @@ import {
 import { useMockTasks, type Task } from "@/lib/mock-task-store";
 import { useViewer } from "@/components/viewer/viewer-provider";
 import type { FulfillmentMode, HiringMode } from "@/lib/tasks/policy";
-import type { Coordinates } from "@/lib/tasks/location";
+import { isCoordinates, type Coordinates } from "@/lib/tasks/location";
 import {
   categoryOptions,
   emptyTaskForm,
@@ -289,7 +289,12 @@ function TaskFormFields({
       latitude: coordinates.latitude,
       longitude: coordinates.longitude,
     }));
-    setErrors((current) => ({ ...current, latitude: undefined, longitude: undefined }));
+    setErrors((current) => {
+      const next = { ...current };
+      delete next.latitude;
+      delete next.longitude;
+      return next;
+    });
   }
 
   async function save(publish: boolean) {
@@ -347,7 +352,13 @@ function TaskFormFields({
   }
 
   const fee = Math.round((Number(form.budget) || 0) * 0.05 * 100) / 100;
-  const errorList = Object.entries(errors) as Array<[keyof TaskFieldErrors, string]>;
+  const hasMapPin = isCoordinates({ latitude: form.latitude, longitude: form.longitude });
+  const mapError = form.fulfillmentMode === "local" && !hasMapPin ? errors.latitude : undefined;
+  const errorList = (Object.entries(errors) as Array<[keyof TaskFieldErrors, string | undefined]>)
+    .filter(([field, message]) => Boolean(message) && (
+      (field !== "latitude" && field !== "longitude") ||
+      (form.fulfillmentMode === "local" && !hasMapPin)
+    )) as Array<[keyof TaskFieldErrors, string]>;
 
   return (
     <AppShell
@@ -567,8 +578,8 @@ function TaskFormFields({
                         }
                         zoom={form.latitude !== null && form.longitude !== null ? 14 : 6}
                       />
-                      {errors.latitude ? (
-                        <FieldError id="task-map-error" message={errors.latitude} />
+                      {mapError ? (
+                        <FieldError id="task-map-error" message={mapError} />
                       ) : null}
                     </div>
                     <div className="grid gap-2 text-sm font-semibold">
@@ -691,7 +702,9 @@ function TaskFormFields({
                 </p>
                 <p className="flex gap-3">
                   <ReceiptText className="h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]" />
-                  Payments and payouts are not connected yet; tasks on this page are saved only in this browser session.
+                  {isPreview
+                    ? "Payments and payouts are not connected in this preview; tasks stay in this browser session."
+                    : "Tasks and drafts are saved to your TaskHive account. This estimate does not collect payment."}
                 </p>
               </div>
             </CardContent>
