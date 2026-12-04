@@ -2,8 +2,9 @@
 
 import { useEffect, useId, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { MapPin } from "lucide-react";
+import type { Coordinates } from "@/lib/tasks/location";
 
-type AddressSuggestion = { id: string; label: string };
+type AddressSuggestion = Coordinates & { id: string; label: string };
 type SearchState = "idle" | "loading" | "ready" | "empty" | "error";
 
 const inputClass =
@@ -12,11 +13,13 @@ const inputClass =
 export function AddressAutocomplete({
   value,
   onChange,
+  onSelect,
   describedBy,
   invalid = false,
 }: {
   value: string;
   onChange: (value: string) => void;
+  onSelect?: (coordinates: Coordinates) => void;
   describedBy?: string;
   invalid?: boolean;
 }) {
@@ -78,6 +81,7 @@ export function AddressAutocomplete({
     setActiveIndex(-1);
     setOpen(false);
     onChange(suggestion.label);
+    onSelect?.({ latitude: suggestion.latitude, longitude: suggestion.longitude });
   }
 
   function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {

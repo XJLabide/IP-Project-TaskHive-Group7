@@ -561,7 +561,7 @@ function TaskFormFields({
                         Approximate service point
                       </p>
                       <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                        Pin the general area. Do not place the exact address on this public map.
+                        Choosing an exact address below places the pin here. Taskers see only an approximate point before hire.
                       </p>
                       <LeafletLocationPicker
                         center={
@@ -590,6 +590,7 @@ function TaskFormFields({
                         }
                         invalid={Boolean(errors.addressLine)}
                         onChange={(value) => updateField("address", value)}
+                        onSelect={selectTaskLocation}
                         value={form.address}
                       />
                       {errors.addressLine ? (
@@ -599,7 +600,7 @@ function TaskFormFields({
                           className="text-xs font-normal text-zinc-500 dark:text-zinc-400"
                           id="task-address-help"
                         >
-                          Hidden from other users until payment succeeds and the assignment is active. Address searches go to Photon, which uses OpenStreetMap data.
+                          Choose a suggested address to set the pin automatically, or place it yourself on the map. The exact address stays hidden until payment succeeds and the assignment is active. Address searches go to Photon, which uses OpenStreetMap data.
                         </span>
                       )}
                     </div>
