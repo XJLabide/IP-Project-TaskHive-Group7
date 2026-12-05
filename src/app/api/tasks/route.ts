@@ -43,6 +43,8 @@ export async function POST(request: Request) {
     hiringMode: parsed.data.hiringMode,
     locationLabel: parsed.data.locationLabel ?? null,
     addressLine: parsed.data.addressLine ?? null,
+    latitude: parsed.data.latitude ?? null,
+    longitude: parsed.data.longitude ?? null,
   };
 
   const result = await createTask(gate.actor.id, fields, parsed.data.publish);
