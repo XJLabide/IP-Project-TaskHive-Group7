@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { resolutionLabel } from "@/lib/support/ui";
 import type { SupportOutcome } from "@/lib/support/rules";
 
-export type ResolutionKind = "cancellation" | "dispute" | "report" | "verification";
+export type ResolutionKind = "cancellation" | "dispute" | "report";
 
 const fieldClass =
   "h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none focus:border-[#D19300] focus:ring-2 focus:ring-[#FFC800]/25 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-[#FFD50D]";
@@ -15,7 +15,6 @@ const endpoints: Record<ResolutionKind, string> = {
   cancellation: "/api/admin/support/cancellations",
   dispute: "/api/admin/support/disputes",
   report: "/api/admin/support/reports",
-  verification: "/api/admin/verifications",
 };
 
 export function ResolutionForm({
@@ -32,7 +31,7 @@ export function ResolutionForm({
     "FULL_PAYOUT",
   ];
   const [outcome, setOutcome] = useState<string>(
-    kind === "report" ? "dismiss" : kind === "verification" ? "approved" : "FULL_REFUND",
+    kind === "report" ? "dismiss" : "FULL_REFUND",
   );
   const [amount, setAmount] = useState("");
   const [notes, setNotes] = useState("");
@@ -55,17 +54,14 @@ export function ResolutionForm({
     setMessage("");
 
     try {
-      const isVerification = kind === "verification";
       const isReport = kind === "report";
       const response = await fetch(`${endpoints[kind]}/${id}`, {
-        method: isVerification ? "PATCH" : "POST",
+        method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(
-          isVerification
-            ? { outcome, reason: notes }
-            : isReport
-              ? { decision: outcome, notes }
-              : {
+          isReport
+            ? { decision: outcome, notes }
+            : {
                   outcome,
                   ...(outcome === "PARTIAL_PAYOUT"
                     ? { payoutCents: Math.round(Number(amount) * 100) }
@@ -113,16 +109,7 @@ export function ResolutionForm({
                   {label}
                 </option>
               ))
-            : kind === "verification"
-              ? [
-                  ["approved", "Approve appeal"],
-                  ["denied", "Deny appeal"],
-                ].map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))
-              : outcomes.map((value) => (
+            : outcomes.map((value) => (
                   <option key={value} value={value}>
                     {resolutionLabel(value)}
                   </option>
@@ -130,7 +117,7 @@ export function ResolutionForm({
         </select>
       </label>
 
-      {kind !== "report" && kind !== "verification" && outcome === "PARTIAL_PAYOUT" ? (
+      {kind !== "report" && outcome === "PARTIAL_PAYOUT" ? (
         <label className="grid gap-1 text-sm font-semibold">
           Partial payout (PHP) — below the full payout
           <input
@@ -150,7 +137,6 @@ export function ResolutionForm({
         <textarea
           className="min-h-20 rounded-xl border border-zinc-200 bg-white p-3 text-sm font-normal outline-none focus:border-[#D19300] focus:ring-2 focus:ring-[#FFC800]/25 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-[#FFD50D]"
           onChange={(event) => setNotes(event.target.value)}
-          required={kind === "verification" && outcome === "denied"}
           placeholder="Evidence considered and reason for the decision."
           value={notes}
         />

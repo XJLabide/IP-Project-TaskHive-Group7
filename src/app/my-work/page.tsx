@@ -11,7 +11,6 @@ import { useDemoDashboardData } from "@/components/dashboard/use-dashboard-data"
 import { usePersistentDashboardData } from "@/components/dashboard/use-persistent-dashboard-data";
 import { useViewer } from "@/components/viewer/viewer-provider";
 import { Button } from "@/components/ui/button";
-import { verificationLabel } from "@/lib/applications/ui";
 import { formatChatTime } from "@/lib/chat/demo";
 import type {
   DashboardAction,
@@ -19,7 +18,7 @@ import type {
   DashboardAssignment,
   DashboardTask,
 } from "@/lib/dashboard/data";
-import { formatMoney, taskStatusTone, verificationTone } from "@/lib/dashboard/ui";
+import { formatMoney, taskStatusTone } from "@/lib/dashboard/ui";
 import { taskStatusLabel } from "@/lib/tasks/ui";
 import { shouldUseMarketplacePreview } from "@/lib/marketplace/preview";
 
@@ -95,14 +94,6 @@ function reviewRows(applications: DashboardApplication[]): WorkRow[] {
       {
         label: "Offer",
         value: application.amountCents === null ? "Fixed price" : formatMoney(application.amountCents),
-      },
-      {
-        label: "Verification",
-        value: (
-          <StatusChip tone={verificationTone(application.verification)}>
-            {verificationLabel(application.verification)}
-          </StatusChip>
-        ),
       },
       { label: "Received", value: formatChatTime(application.createdAt) },
     ],
@@ -257,7 +248,7 @@ function MyWorkContent({ data: dashboardData }: { data: ReturnType<typeof useDem
   };
   const tabDescriptions: Record<WorkTab, string> = {
     tasks: "Tasks you posted, with their current status and incoming offers.",
-    review: "Compare submitted offers and check verification before choosing.",
+    review: "Compare submitted offers before choosing.",
     assignments: "Paid work in progress, whether you posted or accepted it.",
   };
 

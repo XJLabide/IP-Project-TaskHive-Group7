@@ -21,11 +21,6 @@ const definitions = {
     joins: Prisma.sql`JOIN "User" u ON u.id = t."requestedById" JOIN "Task" task ON task.id = t."taskId" LEFT JOIN "Assignment" assignment ON assignment."taskId" = task.id`,
     columns: Prisma.sql`t.id, t."taskId", t.reason, t.status, t."createdAt", t."reviewDueAt" AS "dueAt", u.name AS "requestedBy", task.title AS "taskTitle", assignment."completionNote" AS "evidenceNote", assignment."completionUrl" AS "evidenceUrl"`,
   },
-  verificationAppeals: {
-    table: Prisma.sql`"TaskerVerification"`, where: Prisma.sql`t."appealStatus" = 'PENDING'`, date: Prisma.sql`t."appealedAt"`, key: Prisma.sql`t."userId"`, descending: false,
-    joins: Prisma.sql`JOIN "User" u ON u.id = t."userId"`,
-    columns: Prisma.sql`t."userId", t."appealedAt", t."appealNote", u.name`,
-  },
   recentTasks: {
     table: Prisma.sql`"Task"`, where: Prisma.sql`TRUE`, date: Prisma.sql`t."updatedAt"`, key: Prisma.sql`t.id`, descending: true,
     joins: Prisma.sql`JOIN "User" u ON u.id = t."posterId"`,
@@ -73,7 +68,7 @@ export async function getAdminSection<K extends AdminSection>(section: K, reques
   const items = result.items.map((record) => {
     const { __date, __key, ...item } = record;
     void __date; void __key;
-    for (const key of ["createdAt", "updatedAt", "appealedAt", "dueAt"]) {
+    for (const key of ["createdAt", "updatedAt", "dueAt"]) {
       if (typeof item[key] === "string") {
         // Prisma's PostgreSQL DateTime columns are UTC timestamps without a
         // zone. JSON serialization omits Z; do not reinterpret them as local time.
@@ -82,7 +77,6 @@ export async function getAdminSection<K extends AdminSection>(section: K, reques
       }
     }
     if (section === "reports" || section === "disputes") item.dueAt ??= reviewDueAt(item.createdAt as Date);
-    if (section === "verificationAppeals") item.dueAt = reviewDueAt((item.appealedAt as Date | null) ?? new Date());
     return item;
   }) as SupportQueue[K];
   return { items, pagination: { page: result.page, pageSize: ADMIN_PAGE_SIZE, total: result.total, totalPages: Math.max(1, Math.ceil(result.total / ADMIN_PAGE_SIZE)) } };
@@ -97,7 +91,6 @@ export async function getAdminTotals(includePlatformFees = false): Promise<Admin
       (SELECT count(*)::int FROM "Report" WHERE status IN ('OPEN', 'REVIEWING')) AS "openReports",
       (SELECT count(*)::int FROM "Dispute" WHERE status IN ('OPEN', 'REVIEWING')) AS "openDisputes",
       (SELECT count(*)::int FROM "CancellationRequest" WHERE status IN ('OPEN', 'REVIEWING')) AS "openCancellations",
-      (SELECT count(*)::int FROM "TaskerVerification" WHERE "appealStatus" = 'PENDING') AS "pendingVerificationAppeals",
       ${includePlatformFees ? Prisma.sql`(SELECT COALESCE(sum("platformFeeCents"), 0)::float8 FROM "Payment" WHERE status = 'RELEASED')` : Prisma.sql`0::float8`} AS "platformFeesCents"
     FROM (SELECT count(*)::int AS total, count(*) FILTER (WHERE status = 'COMPLETED')::int AS completed FROM "Task") tasks
   `);

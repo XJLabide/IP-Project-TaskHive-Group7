@@ -22,7 +22,6 @@ beforeAll(async () => {
   await client.report.createMany({ data: Array.from({ length: amount }, (_, i) => ({ id: `${prefix}-report-${i}`, reporterId: `${prefix}-user-${i}`, reason, createdAt: stamp })), skipDuplicates: true });
   await client.dispute.createMany({ data: Array.from({ length: amount }, (_, i) => ({ id: `${prefix}-dispute-${i}`, taskId: `${prefix}-task-${i}`, openedById: `${prefix}-user-${i}`, reason, createdAt: stamp })), skipDuplicates: true });
   await client.cancellationRequest.createMany({ data: Array.from({ length: amount }, (_, i) => ({ id: `${prefix}-cancellation-${i}`, taskId: `${prefix}-task-${amount + i}`, requestedById: `${prefix}-user-${i}`, reason, createdAt: stamp, reviewDueAt: stamp })), skipDuplicates: true });
-  await client.taskerVerification.createMany({ data: Array.from({ length: amount }, (_, i) => ({ userId: `${prefix}-user-${i}`, status: "REJECTED" as const, appealStatus: "PENDING" as const, appealCount: 1, appealedAt: stamp, appealNote: reason })), skipDuplicates: true });
 });
 afterAll(async () => {
   if (process.env.ADMIN_KEEP_FIXTURES !== "1") await client.user.deleteMany({ where: { id: { startsWith: prefix } } });
@@ -49,11 +48,10 @@ it("profiles the real support dashboard with a two-connection pool", async () =>
     expect(queue.reports).toHaveLength(10);
     expect(queue.disputes).toHaveLength(10);
     expect(queue.cancellations).toHaveLength(10);
-    expect(queue.verificationAppeals).toHaveLength(10);
     expect(queue.pagination.reports).toEqual({ page: 1, pageSize: 10, total: amount, totalPages: 40 });
-    expect(count).toBe(8);
+    expect(count).toBe(7);
   }
-  const result = { samplesMs: samples, statements: count, bytes, openRecords: amount * 4 };
+  const result = { samplesMs: samples, statements: count, bytes, openRecords: amount * 3 };
   console.log("ADMIN_BENCHMARK", JSON.stringify(result));
   if (process.env.ADMIN_BENCHMARK_OUTPUT) writeFileSync(process.env.ADMIN_BENCHMARK_OUTPUT, JSON.stringify(result, null, 2));
 });
@@ -64,7 +62,6 @@ it("orders tied timestamps consistently across disjoint pages", async () => {
   expect(first.items.map(item => item.id)).toEqual([...first.items.map(item => item.id)].sort());
   expect(second.items.every(item => !first.items.some(previous => previous.id === item.id))).toBe(true);
   expect(first.items[0].createdAt).toEqual(stamp);
-  expect((await getAdminSection("verificationAppeals")).items[0].appealedAt).toEqual(stamp);
 });
 
 it("clamps an out-of-date page and keeps totals independent from visible rows", async () => {
@@ -72,7 +69,7 @@ it("clamps an out-of-date page and keeps totals independent from visible rows", 
   expect(page.pagination.page).toBe(40);
   expect(page.items).toHaveLength(10);
   const totals = await getAdminTotals();
-  expect(totals).toMatchObject({ openReports: amount, openDisputes: amount, openCancellations: amount, pendingVerificationAppeals: amount, tasks: amount * 2, platformFeesCents: 0 });
+  expect(totals).toMatchObject({ openReports: amount, openDisputes: amount, openCancellations: amount, tasks: amount * 2, platformFeesCents: 0 });
 });
 
 it("paginates every oversight section without returning Admin accounts as participants", async () => {
@@ -93,17 +90,10 @@ it("excludes resolved reports without losing exact counts", async () => {
   } finally { await client.report.update({ where: { id }, data: { status: "OPEN" } }); }
 });
 
-it("preserves nullable appeal dates and UTC due dates", async () => {
-  const userId = `${prefix}-user-0`;
-  await client.taskerVerification.update({ where: { userId }, data: { appealedAt: null } });
-  try {
-    const last = await getAdminSection("verificationAppeals", 40);
-    expect(last.items.at(-1)).toMatchObject({ userId, appealedAt: null });
-    expect(last.items.at(-1)?.dueAt).toBeInstanceOf(Date);
-    const cancellations = await getAdminSection("cancellations");
-    expect(cancellations.items[0].createdAt).toEqual(stamp);
-    expect(cancellations.items[0].dueAt).toEqual(stamp);
-  } finally { await client.taskerVerification.update({ where: { userId }, data: { appealedAt: stamp } }); }
+it("preserves UTC due dates", async () => {
+  const cancellations = await getAdminSection("cancellations");
+  expect(cancellations.items[0].createdAt).toEqual(stamp);
+  expect(cancellations.items[0].dueAt).toEqual(stamp);
 });
 
 it("reads released platform fees only for the overview API that requests them", async () => {

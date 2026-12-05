@@ -34,7 +34,6 @@ export function adminTaskStatusLabel(status: string): string {
 const userStatusLabels: Record<string, string> = {
   ACTIVE: "Active",
   SUSPENDED: "Suspended",
-  PENDING_VERIFICATION: "Pending verification",
 };
 
 export function adminUserStatusLabel(status: string): string {
@@ -56,8 +55,6 @@ const actionLabels: Record<string, string> = {
   "support.report.suspend": "Report upheld with suspension",
   "admin.user.suspended": "User suspended",
   "admin.user.active": "User reinstated",
-  "verification.appeal.approved": "Verification appeal approved",
-  "verification.appeal.denied": "Verification appeal denied",
 };
 
 export function adminActionLabel(action: string): string {

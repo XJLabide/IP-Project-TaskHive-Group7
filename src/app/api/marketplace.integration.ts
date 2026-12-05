@@ -142,7 +142,6 @@ describe("marketplace API persistence in PostgreSQL", () => {
 
   it("returns stored public facts and excludes blind/future reviews and private fields", async () => {
     await prisma.profile.create({ data: { userId: ids.tasker, skills: ["Delivery"], contactNumber: "private-contact", locationLabel: "private-location", latitude: 14.5, longitude: 121 } });
-    await prisma.taskerVerification.create({ data: { userId: ids.tasker, status: "VERIFIED", rejectionReason: "private-history", appealNote: "private-note" } });
     const visible = await task("COMPLETED");
     const blind = await task("COMPLETED");
     const future = await task("COMPLETED");
@@ -156,14 +155,14 @@ describe("marketplace API persistence in PostgreSQL", () => {
     ] });
     const response = await getProfile(ids.tasker);
     expect(await response.json()).toEqual({ data: {
-      id: ids.tasker, name: "Stored tasker", verificationStatus: "verified", taskerRating: 5, posterRating: 3,
+      id: ids.tasker, name: "Stored tasker", taskerRating: 5, posterRating: 3,
       completedTasks: 3, postedTasks: 1, skills: ["Delivery"],
     } });
   });
 
   it("uses null ratings, empty skills and no verified badge for a new account", async () => {
     const response = await getProfile(ids.outsider);
-    expect((await response.json()).data).toMatchObject({ taskerRating: null, posterRating: null, completedTasks: 0, postedTasks: 0, skills: [], verificationStatus: "not_verified" });
+    expect((await response.json()).data).toMatchObject({ taskerRating: null, posterRating: null, completedTasks: 0, postedTasks: 0, skills: [] });
   });
 
   it("returns 404 for nonexistent and suspended accounts", async () => {

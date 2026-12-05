@@ -5,7 +5,6 @@ const statuses: Record<string, number> = {
   not_found: 404,
   forbidden: 403,
   own_task: 403,
-  verification_rejected: 403,
   wrong_hiring_mode: 422,
 };
 

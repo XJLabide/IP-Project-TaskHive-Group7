@@ -39,7 +39,6 @@ export type DashboardApplication = {
   taskTitle: string;
   tasker: string;
   amountCents: number | null;
-  verification: DemoApplication["verification"];
   createdAt: string;
   href: string;
 };
@@ -292,7 +291,6 @@ export function buildDashboard(input: DashboardInput): DashboardData {
       taskTitle: task.title,
       tasker: application.tasker,
       amountCents: application.amountCents,
-      verification: application.verification,
       createdAt: application.createdAt,
       href: taskHref(task.id),
     });

@@ -19,13 +19,12 @@ import { Button } from "@/components/ui/button";
 import { getAdminSection, getAdminTotals, type AdminPagination } from "@/lib/support/reads";
 import { adminPageHref, adminSectionLabels, adminSections, type AdminPages, type AdminSection } from "@/lib/support/pagination";
 import { REVIEW_TARGET_BUSINESS_DAYS } from "@/lib/support/rules";
-import { VerificationQueue } from "@/components/admin/verification-queue";
 import { AdminTabs } from "@/components/admin/admin-tabs";
 import { AdminSectionSkeleton } from "@/components/admin/admin-section-skeleton";
 
-type AdminTab = AdminSection | "identityChecks";
-const adminTabSections: AdminTab[] = ["recentTasks", "recentUsers", "identityChecks", "cancellations", "disputes", "reports", "verificationAppeals", "recentDecisions"];
-const adminTabLabels: Record<AdminTab, string> = { ...adminSectionLabels, identityChecks: "Tasker identity checks" };
+type AdminTab = AdminSection;
+const adminTabSections: AdminTab[] = ["recentTasks", "recentUsers", "cancellations", "disputes", "reports", "recentDecisions"];
+const adminTabLabels: Record<AdminTab, string> = adminSectionLabels;
 
 function QueueSection({
   title,
@@ -290,58 +289,6 @@ async function ReportsSection({ pages }: { pages: AdminPages }) {
   );
 }
 
-async function VerificationAppealsSection({ pages }: { pages: AdminPages }) {
-  let data;
-  try { data = await getAdminSection("verificationAppeals", pages.verificationAppeals); }
-  catch { return <SectionError title="Verification appeals" section="verificationAppeals" pages={pages} />; }
-  const queue = { verificationAppeals: data.items };
-  const now = new Date();
-  return (
-    <QueueSection
-      count={data.pagination.total} section="verificationAppeals" pagination={data.pagination} pages={pages}
-      description="One appeal per rejected Tasker, reviewed by an Admin."
-      title="Verification appeals"
-    >
-      {queue.verificationAppeals.length === 0 ? (
-        <EmptyQueue>No verification appeals are waiting.</EmptyQueue>
-      ) : (
-        queue.verificationAppeals.map((appeal) => {
-          const due = dueLabel(appeal.dueAt, now);
-          return (
-            <article
-              className="rounded-xl border border-zinc-200 p-4 dark:border-zinc-800"
-              key={appeal.userId}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div>
-                  <p className="font-semibold">{appeal.name}</p>
-                  <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                    {appeal.appealedAt ? formatChatTime(appeal.appealedAt.toISOString()) : "Appeal submitted"}
-                  </p>
-                </div>
-                <span className={due.overdue ? "text-xs font-semibold text-[#a01a26] dark:text-[#F04452]" : "text-xs text-zinc-500 dark:text-zinc-400"}>
-                  {due.text}
-                </span>
-              </div>
-              {appeal.appealNote ? (
-                <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                  {appeal.appealNote}
-                </p>
-              ) : null}
-              <details className="mt-3">
-                <summary className="cursor-pointer text-sm font-semibold text-[#7a5900] dark:text-[#FFD50D]">
-                  Decide appeal
-                </summary>
-                <ResolutionForm id={appeal.userId} kind="verification" />
-              </details>
-            </article>
-          );
-        })
-      )}
-    </QueueSection>
-  );
-}
-
 async function RecentTasksSection({ pages }: { pages: AdminPages }) {
   let data;
   try { data = await getAdminSection("recentTasks", pages.recentTasks); }
@@ -461,7 +408,6 @@ async function TotalsSection({ pages }: { pages: AdminPages }) {
             ["Open reports", totals.openReports],
             ["Open disputes", totals.openDisputes],
             ["Open cancellations", totals.openCancellations],
-            ["Pending appeals", totals.pendingVerificationAppeals],
           ].map(([label, value]) => (
             <div
               className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
@@ -497,7 +443,6 @@ export function AdminWorkspace({ pages = {}, activeSection = "recentTasks" }: { 
     cancellations: <Suspense key={`cancellations-${pages.cancellations ?? 1}`} fallback={<AdminSectionSkeleton title="Cancellation requests" />}><CancellationsSection pages={pages} /></Suspense>,
     disputes: <Suspense key={`disputes-${pages.disputes ?? 1}`} fallback={<AdminSectionSkeleton title="Completion disputes" />}><DisputesSection pages={pages} /></Suspense>,
     reports: <Suspense key={`reports-${pages.reports ?? 1}`} fallback={<AdminSectionSkeleton title="Reports" />}><ReportsSection pages={pages} /></Suspense>,
-    verificationAppeals: <Suspense key={`verificationAppeals-${pages.verificationAppeals ?? 1}`} fallback={<AdminSectionSkeleton title="Verification appeals" />}><VerificationAppealsSection pages={pages} /></Suspense>,
     recentTasks: <Suspense key={`recentTasks-${pages.recentTasks ?? 1}`} fallback={<AdminSectionSkeleton title="Recent tasks" />}><RecentTasksSection pages={pages} /></Suspense>,
     recentUsers: <Suspense key={`recentUsers-${pages.recentUsers ?? 1}`} fallback={<AdminSectionSkeleton title="Users" />}><RecentUsersSection pages={pages} /></Suspense>,
     recentDecisions: <Suspense key={`recentDecisions-${pages.recentDecisions ?? 1}`} fallback={<AdminSectionSkeleton title="Recent decisions" />}><RecentDecisionsSection pages={pages} /></Suspense>,
@@ -526,7 +471,7 @@ export function AdminWorkspace({ pages = {}, activeSection = "recentTasks" }: { 
           key={activeSection}
           tabs={adminTabSections.map((section) => ({ id: section, label: adminTabLabels[section], href: adminSectionHref(section, pages) }))}
         >
-          {activeSection === "identityChecks" ? <VerificationQueue /> : queuePanels[activeSection]}
+          {queuePanels[activeSection]}
         </AdminTabs>
       </div>
     </AppShell>

@@ -97,7 +97,6 @@ const openTask = {
 const verifiedBid = {
   id: "bid_1",
   status: "SUBMITTED",
-  tasker: { taskerVerification: { status: "VERIFIED" } },
 };
 
 beforeEach(() => {
@@ -221,16 +220,7 @@ describe("selecting a Tasker", () => {
     );
   });
 
-  it("refuses unverified applicants, non-open tasks, and other Posters", async () => {
-    prismaMock.bid.findUnique.mockResolvedValue({
-      ...verifiedBid,
-      tasker: { taskerVerification: { status: "PENDING" } },
-    });
-    expect(
-      await selectTasker({ posterId: "poster_1", taskId: "task_1", taskerId: "tasker_1" }),
-    ).toMatchObject({ ok: false, code: "not_eligible" });
-    expect(txMock.task.updateMany).not.toHaveBeenCalled();
-
+  it("refuses non-open tasks and other Posters", async () => {
     prismaMock.bid.findUnique.mockResolvedValue(verifiedBid);
     prismaMock.task.findUnique.mockResolvedValue({ ...openTask, status: "CANCELLED" });
     expect(

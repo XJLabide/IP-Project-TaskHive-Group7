@@ -21,12 +21,9 @@ Create account / Sign in
   -> Attest age 18+
   -> Basic profile complete
   -> Enter marketplace dashboard
-  -> Upload one valid, unexpired government-issued photo ID with consent
-  -> Admin reviews and approves or rejects the ID
-  -> If approved, assignment is unlocked; if rejected, Tasker may submit one written appeal
 ```
 
-The same account supports Poster and Tasker activity. Skills and portfolio are optional/deferred for the first release. Public browsing remains available if a user has not signed in or a Tasker is restricted.
+The same account supports Poster and Tasker activity. Skills and portfolio are optional/deferred for the first release. Public browsing remains available if a user has not signed in .
 
 ## 2. Create and publish a task
 
@@ -71,7 +68,6 @@ Signed-in user
   -> Track application in My Tasks / My Applications
 ```
 
-The conversation is scoped to that task and accepts messages only while it is open; participants keep read access to the history afterward. A Tasker may withdraw an application until assignment. Pending-verification Taskers may browse and apply; their application is visible as **Pending verification** and cannot be selected. A verification-rejected Tasker can browse only. They may file one Admin appeal; existing applications are withdrawn and their Posters notified. If approved on appeal, they must apply again.
 
 ## 5. Poster reviews applications and selects one Tasker
 
@@ -80,7 +76,7 @@ Poster receives in-app + email update
   -> Open task application list
   -> Compare bids or fixed-price requests
   -> View Tasker profile and task chat
-  -> Select one eligible, identity-verified Tasker
+  -> Select one eligible Tasker
   -> Selected Tasker/task enter 24-hour payment retry hold
   -> Other applications stay pending; new applications are blocked
 ```
@@ -138,7 +134,7 @@ Poster or Tasker requests cancellation
 User reports a person/task/message, or either party disputes completion/payment
   -> Create report or dispute with supporting context/evidence
   -> In-app inbox + email acknowledgment
-  -> Admin queue: Reports / Disputes / Verification exceptions
+  -> Admin queue: Reports / Disputes / Cancellations
   -> Admin reviews relevant task, messages, payment status, and evidence
   -> Admin records action and outcome
   -> Notify affected users

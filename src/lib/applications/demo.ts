@@ -1,4 +1,3 @@
-import type { TaskerVerificationStatus } from "@/lib/domain/access";
 import { budgetToCents } from "@/lib/tasks/ui";
 import type { TaskSummary } from "@/lib/tasks/types";
 import {
@@ -21,7 +20,6 @@ export type DemoApplication = {
   amountCents: number | null;
   message: string | null;
   estimatedTime: string | null;
-  verification: TaskerVerificationStatus;
   createdAt: string;
 };
 
@@ -87,7 +85,6 @@ export function submitApplication(input: {
   applications: readonly DemoApplication[];
   task: TaskSummary;
   tasker: string;
-  verification: TaskerVerificationStatus;
   values: ApplicationFormValues;
   id: string;
   now?: Date;
@@ -110,7 +107,6 @@ export function submitApplication(input: {
       status: input.task.status,
       hiringMode: input.task.hiringMode,
     },
-    verification: input.verification,
     existingStatuses: existing.map((application) => application.status),
   });
 
@@ -129,7 +125,6 @@ export function submitApplication(input: {
     message: input.values.message.trim() || null,
     estimatedTime:
       kind === "bid" ? input.values.estimatedTime.trim() || null : null,
-    verification: input.verification,
     createdAt: now.toISOString(),
   };
 
@@ -192,12 +187,10 @@ export function withdrawApplication(input: {
 export function approvalFor(
   application: DemoApplication,
   task: TaskSummary,
-  verificationOverride?: TaskerVerificationStatus,
 ): { approvable: boolean; reason: string | null } {
   const decision = canApprove({
     applicationStatus: application.status,
     taskStatus: task.status,
-    verification: verificationOverride ?? application.verification,
   });
 
   return {

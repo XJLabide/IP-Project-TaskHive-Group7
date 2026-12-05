@@ -12,7 +12,6 @@ export const seedApplications: DemoApplication[] = [
     amountCents: 28000,
     message: "I live nearby and can water them both days.",
     estimatedTime: "10 minutes per visit",
-    verification: "pending",
     createdAt: "2026-10-26T08:10:00.000Z",
   },
   {
@@ -24,7 +23,6 @@ export const seedApplications: DemoApplication[] = [
     amountCents: 30000,
     message: "Available in the mornings, happy to send photos.",
     estimatedTime: "15 minutes per visit",
-    verification: "verified",
     createdAt: "2026-10-26T08:25:00.000Z",
   },
   {
@@ -36,7 +34,6 @@ export const seedApplications: DemoApplication[] = [
     amountCents: 43000,
     message: "I can deliver before 5 PM.",
     estimatedTime: "1 hour",
-    verification: "pending",
     createdAt: "2026-10-25T09:00:00.000Z",
   },
   {
@@ -48,7 +45,6 @@ export const seedApplications: DemoApplication[] = [
     amountCents: 90000,
     message: "I was available earlier but had to withdraw.",
     estimatedTime: null,
-    verification: "pending",
     createdAt: "2026-10-24T11:00:00.000Z",
   },
 ];

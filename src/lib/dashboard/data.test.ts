@@ -41,7 +41,6 @@ function application({
     amountCents: 28000,
     message: "I can start now.",
     estimatedTime: "10 minutes",
-    verification: "verified",
     createdAt: "2026-10-26T08:10:00.000Z",
     ...overrides,
     id,

@@ -1,5 +1,4 @@
 import { formatChatTime } from "@/lib/chat/demo";
-import type { TaskerVerificationStatus } from "@/lib/domain/access";
 import type { UiTaskStatus } from "@/lib/tasks/types";
 import type { DashboardSummary } from "./data";
 
@@ -94,12 +93,5 @@ export function taskStatusTone(status: UiTaskStatus): StatusTone {
   ) {
     return "pending";
   }
-  return "neutral";
-}
-
-export function verificationTone(status: TaskerVerificationStatus): StatusTone {
-  if (status === "verified") return "positive";
-  if (status === "rejected") return "negative";
-  if (status === "pending") return "pending";
   return "neutral";
 }

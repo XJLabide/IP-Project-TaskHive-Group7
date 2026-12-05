@@ -1,7 +1,7 @@
 # Admin dashboard performance — issue #63
 
 The Admin page previously waited for a single aggregate that loaded every open
-report, dispute, cancellation, and verification appeal. Relation reads expanded
+report, dispute, and cancellation. Relation reads expanded
 the nine Prisma operations into 18 SQL statements in the local benchmark, all
 sharing a two-connection pool. Queue totals depended on fetching the full rows.
 
@@ -11,8 +11,7 @@ sharing a two-connection pool. Queue totals depended on fetching the full rows.
 records and exact pagination metadata from one parameterized PostgreSQL statement.
 It limits base records before joining related names/evidence. A date plus unique
 ID makes ordering deterministic, including equal timestamps. Queues show oldest
-first; recent tasks/users/decisions show newest first. Null appeal dates sort last.
-UTC timestamps are restored explicitly from JSON, preserving Prisma's DateTime
+first; recent tasks/users/decisions show newest first. UTC timestamps are restored explicitly from JSON, preserving Prisma's DateTime
 semantics on servers outside UTC.
 
 The overview counts share one SQL round trip and do not depend on a visible page.
@@ -20,7 +19,7 @@ Released platform fees are calculated only for the overview API that requests
 them, rather than adding a payment-table scan to the Admin page.
 
 The Admin page guards access before starting section reads, then uses separate
-Suspense boundaries and loading/error states for totals and all seven sections.
+Suspense boundaries and loading/error states for totals and all six sections.
 Each section can display records independently; it does not wait for the aggregate
 compatibility API. The current layout, themes, evidence, decision forms, and user
 status controls are preserved. Pagination links preserve the other section pages,
@@ -28,8 +27,8 @@ avoid prefetching expensive pages, and remain usable without client-only data
 loading. A section failure does not masquerade as an empty queue.
 
 `GET /api/admin/support?section=reports&page=2` reads only that section. Supported
-section names are `reports`, `disputes`, `cancellations`, `verificationAppeals`,
-`recentTasks`, `recentUsers`, and `recentDecisions`. The aggregate endpoint still
+section names are `reports`, `disputes`, `cancellations`, `recentTasks`,
+`recentUsers`, and `recentDecisions`. The aggregate endpoint still
 returns the existing arrays/totals but bounds every array and adds `pagination`
 metadata for each section. Its page parameters match the Admin page, for example
 `reportsPage=2&recentUsersPage=3`. `GET /api/admin/dashboard` reads only totals

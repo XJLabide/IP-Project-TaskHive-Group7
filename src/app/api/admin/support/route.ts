@@ -4,7 +4,7 @@ import { adminPage, adminPages, adminSections, type AdminSection } from "@/lib/s
 
 export const runtime = "nodejs";
 
-/** Admin v1 queue: reports, disputes, cancellations, and verification appeals. */
+/** Admin v1 queue: reports, disputes, and cancellations. */
 export async function GET(request: Request) {
   const authResult = await requireAdmin(request);
   if (authResult.response) return authResult.response;

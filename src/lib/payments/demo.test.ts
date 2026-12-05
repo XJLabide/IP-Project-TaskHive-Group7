@@ -43,7 +43,6 @@ function application(overrides: Partial<DemoApplication> = {}): DemoApplication 
     amountCents: 43000,
     message: "I can deliver before 5 PM.",
     estimatedTime: "1 hour",
-    verification: "verified",
     createdAt: "2026-10-25T10:00:00.000Z",
     ...overrides,
   };
@@ -111,17 +110,7 @@ describe("selecting a Tasker", () => {
     expect(result.ok && result.assignment.payoutCents).toBe(85500);
   });
 
-  it("refuses unverified applicants, closed tasks, and a second selection", () => {
-    expect(
-      selectDemoTasker({
-        assignments: [],
-        task: task(),
-        application: application({ verification: "pending" }),
-        id: "assignment_new",
-        now,
-      }),
-    ).toMatchObject({ ok: false, reason: expect.stringMatching(/verification/i) });
-
+  it("refuses closed tasks and a second selection", () => {
     expect(
       selectDemoTasker({
         assignments: [],

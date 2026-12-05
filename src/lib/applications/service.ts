@@ -1,13 +1,10 @@
 import { prisma } from "@/lib/prisma";
 import { notifyUser } from "@/lib/notifications";
-import type { TaskerVerificationStatus } from "@/lib/domain/access";
 import type { TaskLifecycleStatus } from "@/lib/tasks/lifecycle";
 import type {
   BidStatus as DbApplicationStatus,
   TaskStatus as DbTaskStatus,
-  VerificationStatus as DbVerificationStatus,
 } from "@prisma/client";
-import { toDomainStatus as toDomainVerification } from "@/lib/verification/mapping";
 import { toDomainHiring, toDomainTaskStatus } from "@/lib/tasks/mapping";
 import {
   canApply,
@@ -38,7 +35,6 @@ export type ApplicationView = {
   taskStatus: TaskLifecycleStatus;
   taskerId: string;
   taskerName: string | null;
-  verification: TaskerVerificationStatus;
   status: ApplicationStatus;
   amountCents: number | null;
   message: string | null;
@@ -65,7 +61,6 @@ export type RequestInput = {
 
 type ApplicationActor = {
   id: string;
-  verification: TaskerVerificationStatus;
 };
 
 function isUniqueViolation(error: unknown): boolean {
@@ -217,7 +212,6 @@ async function createApplication(input: {
       status: toDomainTaskStatus[task.status],
       hiringMode: toDomainHiring[task.hiringMode],
     },
-    verification: input.actor.verification,
     existingStatuses: [existingBid, existingRequest]
       .filter((row): row is { id: string; status: DbApplicationStatus } => row !== null)
       .map((row) => toDomainApplicationStatus[row.status]),
@@ -255,7 +249,6 @@ async function createApplication(input: {
   const approval = canApprove({
     applicationStatus: "submitted",
     taskStatus: toDomainTaskStatus[task.status],
-    verification: input.actor.verification,
   });
 
   return {
@@ -268,7 +261,6 @@ async function createApplication(input: {
       taskStatus: toDomainTaskStatus[task.status],
       taskerId: input.actor.id,
       taskerName: null,
-      verification: input.actor.verification,
       status: "submitted",
       amountCents: input.data.amountCents,
       message: input.data.message,
@@ -427,29 +419,23 @@ type ApplicationRow = {
   task: { status: DbTaskStatus; title: string };
   tasker: {
     name: string;
-    taskerVerification: { status: DbVerificationStatus } | null;
   } | null;
 };
 
-const verificationSelect = {
+const taskerSelect = {
   select: {
     name: true,
-    taskerVerification: { select: { status: true } },
   },
 } as const;
 
 const taskStatusSelect = { select: { status: true, title: true } } as const;
 
 function toApplicationView(row: ApplicationRow, kind: ApplicationKind): ApplicationView {
-  const verification = toDomainVerification[
-    row.tasker?.taskerVerification?.status ?? "NOT_STARTED"
-  ];
   const taskStatus = toDomainTaskStatus[row.task.status];
   const status = toDomainApplicationStatus[row.status];
   const approval = canApprove({
     applicationStatus: status,
     taskStatus,
-    verification,
   });
 
   return {
@@ -460,7 +446,6 @@ function toApplicationView(row: ApplicationRow, kind: ApplicationKind): Applicat
     taskStatus,
     taskerId: row.taskerId,
     taskerName: row.tasker?.name ?? null,
-    verification,
     status,
     amountCents: row.amountCents,
     message: row.message,
@@ -501,7 +486,7 @@ export async function listApplicationsForTask(
         estimatedTime: true,
         status: true,
         createdAt: true,
-        tasker: verificationSelect,
+        tasker: taskerSelect,
         task: taskStatusSelect,
       },
       orderBy: { createdAt: "desc" },
@@ -515,7 +500,7 @@ export async function listApplicationsForTask(
         message: true,
         status: true,
         createdAt: true,
-        tasker: verificationSelect,
+        tasker: taskerSelect,
         task: taskStatusSelect,
       },
       orderBy: { createdAt: "desc" },
@@ -553,7 +538,7 @@ export async function listApplicationsForTasker(
         estimatedTime: true,
         status: true,
         createdAt: true,
-        tasker: verificationSelect,
+        tasker: taskerSelect,
         task: taskStatusSelect,
       },
       orderBy: { createdAt: "desc" },
@@ -567,7 +552,7 @@ export async function listApplicationsForTasker(
         message: true,
         status: true,
         createdAt: true,
-        tasker: verificationSelect,
+        tasker: taskerSelect,
         task: taskStatusSelect,
       },
       orderBy: { createdAt: "desc" },

@@ -4,16 +4,12 @@ import { ApplicantList } from "@/components/viewer/applicant-list";
 import { GateNotice } from "@/components/viewer/gate-notice";
 import { ProfileChecklist } from "@/components/viewer/profile-checklist";
 import { StatePreview } from "@/components/viewer/state-preview";
-import { VerificationCard } from "@/components/viewer/verification-card";
 import { demoViewers } from "@/lib/viewer/demo";
 import { notFound } from "next/navigation";
 
 const gateCodes = [
   "sign_in_required",
   "profile_incomplete",
-  "verification_required",
-  "verification_rejected",
-  "appeal_already_used",
 ] as const;
 
 export default function PreviewPage() {
@@ -22,19 +18,16 @@ export default function PreviewPage() {
   return (
     <AppShell
       title="State preview"
-      description="Every guest gate and verification state, rendered without a backend session."
+      description="Guest gates and profile states, rendered without a backend session."
     >
       <Card>
         <CardContent className="p-5 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
           <p className="font-bold text-zinc-950 dark:text-zinc-50">Prototype preview</p>
           <p className="mt-2">
-            This page renders sample verification states without uploading an ID or changing an
-            account. The state selector only affects this preview page and never authorizes actions.
+            This page renders sample account states without changing an account. The state selector only affects this preview page and never authorizes actions.
           </p>
           <p className="mt-2">
-            To walk the whole app in one state, add <code className="rounded bg-zinc-100 px-1 py-0.5 text-xs dark:bg-zinc-800">?as=pending</code>,{" "}
-            <code className="rounded bg-zinc-100 px-1 py-0.5 text-xs dark:bg-zinc-800">?as=rejected</code>, or{" "}
-            <code className="rounded bg-zinc-100 px-1 py-0.5 text-xs dark:bg-zinc-800">?as=verified</code>{" "}
+            To preview a participant, add <code className="rounded bg-zinc-100 px-1 py-0.5 text-xs dark:bg-zinc-800">?as=participant</code>{" "}
             on this page. The preview identity is ignored everywhere else. Nothing is stored server-side.
           </p>
           <div className="mt-4 max-w-xs">
@@ -59,25 +52,14 @@ export default function PreviewPage() {
         </p>
         <div className="mt-4 grid gap-4 xl:grid-cols-2">
           <ProfileChecklist viewer={demoViewers.incomplete} />
-          <ProfileChecklist viewer={demoViewers.verified} />
-        </div>
-      </section>
-
-      <section className="mt-8">
-        <h2 className="text-xl font-bold tracking-tight">Tasker verification states</h2>
-        <div className="mt-4 grid gap-4 xl:grid-cols-2">
-          <VerificationCard interactive={false} viewer={demoViewers.incomplete} />
-          <VerificationCard interactive={false} viewer={demoViewers.pending} />
-          <VerificationCard interactive={false} viewer={demoViewers.rejected} />
-          <VerificationCard interactive={false} viewer={demoViewers.appealed} />
-          <VerificationCard interactive={false} viewer={demoViewers.verified} />
+          <ProfileChecklist viewer={demoViewers.participant} />
         </div>
       </section>
 
       <section className="mt-8">
         <h2 className="text-xl font-bold tracking-tight">Poster view of applicants</h2>
         <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-          A pending-verification application stays visible but cannot be approved.
+          Posters can compare submitted applications.
         </p>
         <div className="mt-4 max-w-2xl">
           <ApplicantList />

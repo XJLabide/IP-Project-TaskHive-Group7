@@ -47,7 +47,6 @@ function application(overrides: Partial<DemoApplication> = {}): DemoApplication 
     amountCents: 45000,
     message: "I can deliver before 5 PM.",
     estimatedTime: "1 hour",
-    verification: "pending",
     createdAt: now.toISOString(),
     ...overrides,
   };
@@ -72,7 +71,6 @@ describe("submitting an application", () => {
     applications: [] as DemoApplication[],
     task: task(),
     tasker: "Ana Reyes",
-    verification: "pending" as const,
     values: values(),
     id: "application_new",
     now,
@@ -90,7 +88,6 @@ describe("submitting an application", () => {
       kind: "bid",
       status: "submitted",
       amountCents: 45000,
-      verification: "pending",
     });
     expect(result.applications[0].id).toBe("application_new");
     expect(result.applications[0].createdAt).toBe(now.toISOString());
@@ -183,15 +180,8 @@ describe("withdrawing an application", () => {
 });
 
 describe("application views", () => {
-  it("marks pending-verification applications visible but not selectable", () => {
-    expect(approvalFor(application({ verification: "pending" }), task())).toEqual({
-      approvable: false,
-      reason: expect.stringMatching(/verification/i),
-    });
-    expect(approvalFor(application({ verification: "verified" }), task())).toEqual({
-      approvable: true,
-      reason: null,
-    });
+  it("allows selection of a submitted application on an open task", () => {
+    expect(approvalFor(application(), task())).toEqual({ approvable: true, reason: null });
   });
 
   it("lists applications by task and by Tasker, newest first", () => {

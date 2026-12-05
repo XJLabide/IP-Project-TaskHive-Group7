@@ -12,10 +12,6 @@ import {
 const denialStatus: Record<DenialCode, number> = {
   sign_in_required: 401,
   profile_incomplete: 403,
-  verification_required: 403,
-  verification_rejected: 403,
-  appeal_already_used: 409,
-  appeal_not_available: 409,
   admin_required: 403,
 };
 

@@ -2,7 +2,6 @@ import { prisma } from "@/lib/prisma";
 import { listOwnedTasks } from "@/lib/tasks/owner-service";
 import { listApplicationsForTasker } from "@/lib/applications/service";
 import { listChats } from "@/lib/chat/service";
-import { toDomainStatus } from "@/lib/verification/mapping";
 import { isHoldExpired } from "@/lib/payments/hold";
 import { emptyDashboardData, type DashboardData, type DashboardActivity, type DashboardAction, type DashboardApplication } from "./data";
 import type { TaskSummary } from "@/lib/tasks/types";
@@ -67,7 +66,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
             taskerId: true,
             amountCents: true,
             createdAt: true,
-            tasker: { select: { name: true, taskerVerification: { select: { status: true } } } },
+            tasker: { select: { name: true } },
             task: { select: { title: true } },
           },
           orderBy: { createdAt: "desc" },
@@ -79,7 +78,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
             taskId: true,
             taskerId: true,
             createdAt: true,
-            tasker: { select: { name: true, taskerVerification: { select: { status: true } } } },
+            tasker: { select: { name: true } },
             task: { select: { title: true } },
           },
           orderBy: { createdAt: "desc" },
@@ -89,7 +88,7 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
   const toDashboardApplication = (application: {
     id: string;
     taskId: string;
-    tasker: { name: string; taskerVerification: { status: "NOT_STARTED" | "PENDING" | "VERIFIED" | "REJECTED" } | null };
+    tasker: { name: string };
     task: { title: string };
     createdAt: Date;
     amountCents: number | null;
@@ -99,7 +98,6 @@ export async function getDashboardData(userId: string): Promise<DashboardData> {
       taskTitle: application.task.title,
       tasker: application.tasker.name,
       amountCents: application.amountCents,
-      verification: toDomainStatus[application.tasker.taskerVerification?.status ?? "NOT_STARTED"],
       createdAt: application.createdAt.toISOString(),
       href: `/tasks/${encodeURIComponent(application.taskId)}`,
     });

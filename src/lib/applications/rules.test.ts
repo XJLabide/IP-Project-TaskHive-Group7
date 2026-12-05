@@ -29,7 +29,6 @@ describe("application eligibility", () => {
     taskerId: "tasker_1",
     kind: "bid" as const,
     task: task(),
-    verification: "pending" as const,
     existingStatuses: [] as ApplicationStatus[],
   };
 
@@ -70,13 +69,6 @@ describe("application eligibility", () => {
     expect(canApply({ ...base, taskerId: "poster_1" })).toMatchObject({
       allowed: false,
       code: "own_task",
-    });
-  });
-
-  it("rejects a verification-rejected Tasker", () => {
-    expect(canApply({ ...base, verification: "rejected" })).toMatchObject({
-      allowed: false,
-      code: "verification_rejected",
     });
   });
 
@@ -140,34 +132,14 @@ describe("application approval", () => {
   const base = {
     applicationStatus: "submitted" as const,
     taskStatus: "open" as const,
-    verification: "verified" as const,
   };
 
-  it("lets a Poster approve a verified Tasker's submitted application", () => {
+  it("lets a Poster approve a submitted application", () => {
     expect(canApprove(base)).toEqual({ allowed: true });
   });
 
-  it("keeps pending-verification applications visible but not approvable", () => {
-    for (const verification of ["not_started", "pending"] as const) {
-      expect(canApprove({ ...base, verification })).toMatchObject({
-        allowed: false,
-        code: "pending_verification",
-      });
-    }
-  });
-
-  it("refuses rejected Taskers and applications that are not submitted", () => {
-    expect(canApprove({ ...base, verification: "rejected" })).toMatchObject({
-      allowed: false,
-      code: "verification_rejected",
-    });
-    expect(canApprove({ ...base, applicationStatus: "withdrawn" })).toMatchObject({
-      allowed: false,
-      code: "application_not_submitted",
-    });
-    expect(canApprove({ ...base, taskStatus: "cancelled" })).toMatchObject({
-      allowed: false,
-      code: "applications_locked",
-    });
+  it("refuses applications that are not submitted or tasks that are closed", () => {
+    expect(canApprove({ ...base, applicationStatus: "withdrawn" })).toMatchObject({ allowed: false, code: "application_not_submitted" });
+    expect(canApprove({ ...base, taskStatus: "cancelled" })).toMatchObject({ allowed: false, code: "applications_locked" });
   });
 });

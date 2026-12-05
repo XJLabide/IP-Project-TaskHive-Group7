@@ -52,8 +52,8 @@ describe("persistent dashboard service", () => {
       taskerId: "tasker-2",
       amountCents: 40000,
       createdAt: new Date("2026-11-17T05:00:00.000Z"),
-      tasker: { name: "Tasker Two", taskerVerification: { status: "VERIFIED" } },
       task: { title: "Pick up groceries" },
+      tasker: { name: "Tasker Two" },
     }]);
 
     const result = await getDashboardData("poster-1");
