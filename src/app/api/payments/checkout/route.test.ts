@@ -101,7 +101,7 @@ describe("checkout API", () => {
   });
 
 
-  it("starts a Maya checkout only in an explicitly configured non-production sandbox", async () => {
+  it("starts a Maya sandbox checkout in Preview and the configured production sandbox", async () => {
     vi.stubEnv("PAYMENT_PROVIDER", "maya");
     vi.stubEnv("MAYA_MODE", "sandbox");
     vi.stubEnv("VERCEL_ENV", "preview");
@@ -112,8 +112,9 @@ describe("checkout API", () => {
     startCheckoutMock.mockClear();
     vi.stubEnv("VERCEL_ENV", "production");
     const productionResponse = await POST(new Request("https://taskhive.example/api/payments/checkout", { method: "POST", body: JSON.stringify({ taskId: "task_1" }) }));
-    expect(productionResponse.status).toBe(503);
-    expect(startCheckoutMock).not.toHaveBeenCalled();
+    expect(productionResponse.status).toBe(201);
+    expect((await productionResponse.json()).data.provider).toBe("maya");
+    expect(startCheckoutMock).toHaveBeenCalledTimes(1);
   });
 
 });
