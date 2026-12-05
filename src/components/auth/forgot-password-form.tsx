@@ -19,10 +19,12 @@ export function ForgotPasswordForm() {
     setError("");
 
     try {
-      await sendPasswordResetEmail(getFirebaseClientAuth(), email.trim(), {
-        url: `${window.location.origin}/login`,
-        handleCodeInApp: false,
-      });
+      const { hostname, origin } = window.location;
+      // Firebase requires an authorized domain for a custom return URL.
+      const actionSettings = hostname === "localhost" || hostname === "127.0.0.1"
+        ? undefined
+        : { url: `${origin}/login`, handleCodeInApp: false };
+      await sendPasswordResetEmail(getFirebaseClientAuth(), email.trim(), actionSettings);
       setSent(true);
     } catch (sendError) {
       const code = (sendError as { code?: string }).code;
