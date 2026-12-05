@@ -357,6 +357,8 @@ function PaymentStatus({ taskId }: { taskId: string }) {
 
   useEffect(() => {
     const controller = new AbortController();
+    let attempts = 0;
+    let timeout: number | undefined;
     async function checkStatus() {
       try {
         const response = await fetch(`/api/payments/checkout?taskId=${encodeURIComponent(taskId)}`, { signal: controller.signal, cache: "no-store" });
@@ -366,12 +368,17 @@ function PaymentStatus({ taskId }: { taskId: string }) {
         const value = data && typeof data === "object" && "status" in data ? data.status : null;
         if (value !== "pending" && value !== "confirmed" && value !== "refunded" && value !== "needs_attention" && value !== "unpaid") throw new Error("Invalid status");
         if (!controller.signal.aborted) setStatus(value);
+        if (value === "pending" && ++attempts < 12) timeout = window.setTimeout(() => void checkStatus(), 5_000);
       } catch {
         if (!controller.signal.aborted) setStatus("error");
+        if (!controller.signal.aborted && ++attempts < 12) timeout = window.setTimeout(() => void checkStatus(), 5_000);
       }
     }
     void checkStatus();
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      if (timeout !== undefined) window.clearTimeout(timeout);
+    };
   }, [taskId, refresh]);
 
   const message = status === "confirmed" ? "Payment confirmed."
@@ -379,7 +386,7 @@ function PaymentStatus({ taskId }: { taskId: string }) {
     : status === "unpaid" ? "Payment was not completed. You can try again from pending payments."
     : status === "needs_attention" ? "This payment or assignment needs review. Contact support."
     : status === "error" ? "Could not check payment status. Please try again."
-    : "Waiting for payment confirmation from the provider.";
+    : "Waiting for Maya to confirm payment. Checking automatically…";
 
   return (
     <div className="grid gap-3">

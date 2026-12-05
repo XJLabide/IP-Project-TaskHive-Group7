@@ -46,6 +46,33 @@ export function PersistentTaskDetail() {
     return () => controller.abort();
   }, [id]);
 
+  useEffect(() => {
+    if (detail?.taskStatus !== "pending_payment") return;
+    const controller = new AbortController();
+    let refreshing = false;
+    const refresh = () => {
+      if (document.visibilityState !== "visible" || refreshing) return;
+      refreshing = true;
+      void requestData<PublicTaskDetail>(`/api/tasks/${encodeURIComponent(id)}`, { signal: controller.signal })
+        .then((next) => {
+          if (!controller.signal.aborted) setDetail(next);
+        })
+        .catch(() => {
+          // A later poll will retry a transient refresh failure.
+        })
+        .finally(() => {
+          refreshing = false;
+        });
+    };
+    const interval = window.setInterval(refresh, 15_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [detail?.taskStatus, id]);
+
   const paymentReturn = searchParams.get("payment");
   const notice = searchParams.get("notice");
   const task = detail
@@ -136,11 +163,29 @@ export function PersistentTaskDetail() {
 
       <section className="mt-6 grid max-w-3xl gap-4">
         <TaskProgress status={detail.taskStatus} />
-        {detail.paymentSummary ? <Card><CardContent className="grid gap-3 p-5"><div><h2 className="font-bold">Payment breakdown</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">The Poster pays the agreed task amount. The platform fee comes out of the Tasker payout.</p></div><dl className="grid gap-2 text-sm"><div className="flex justify-between gap-4"><dt className="text-zinc-500 dark:text-zinc-400">Held for this task</dt><dd className="font-semibold tabular-nums">PHP {(detail.paymentSummary.amountCents / 100).toFixed(2)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500 dark:text-zinc-400">Platform fee</dt><dd className="tabular-nums">− PHP {(detail.paymentSummary.platformFeeCents / 100).toFixed(2)}</dd></div><div className="flex justify-between gap-4 border-t border-zinc-100 pt-2 font-semibold dark:border-zinc-800"><dt>Tasker receives</dt><dd className="tabular-nums">PHP {(detail.paymentSummary.payoutCents / 100).toFixed(2)}</dd></div></dl><p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">Funds are released when the Poster confirms completion, or automatically 48 hours after the Tasker submits completion unless a dispute is opened.{detail.paymentSummary.holdExpiresAt ? ` The payment hold expires ${new Date(detail.paymentSummary.holdExpiresAt).toLocaleString()}.` : ""}</p></CardContent></Card> : null}
+        {detail.paymentSummary ? <Card><CardContent className="grid gap-3 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">Payment breakdown</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">The Poster pays the agreed task amount. The platform fee comes out of the Tasker payout.</p></div><Badge>{paymentStatusLabel(detail.paymentSummary.status)}</Badge></div><p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">{paymentStatusMessage(detail.paymentSummary.status)}</p><dl className="grid gap-2 text-sm"><div className="flex justify-between gap-4"><dt className="text-zinc-500 dark:text-zinc-400">{detail.paymentSummary.status === "PAID_PENDING_COMPLETION" ? "Payment received" : detail.paymentSummary.status === "RELEASED" ? "Total paid" : "Payment amount"}</dt><dd className="font-semibold tabular-nums">PHP {(detail.paymentSummary.amountCents / 100).toFixed(2)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500 dark:text-zinc-400">Platform fee</dt><dd className="tabular-nums">− PHP {(detail.paymentSummary.platformFeeCents / 100).toFixed(2)}</dd></div><div className="flex justify-between gap-4 border-t border-zinc-100 pt-2 font-semibold dark:border-zinc-800"><dt>Tasker receives</dt><dd className="tabular-nums">PHP {(detail.paymentSummary.payoutCents / 100).toFixed(2)}</dd></div></dl><p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">Task completion is confirmed after the Tasker submits the work and the Poster confirms it, or after the 48-hour review period if no dispute is opened.{detail.paymentSummary.holdExpiresAt && ["UNPAID", "CHECKOUT_STARTED"].includes(detail.paymentSummary.status) ? ` The payment hold expires ${new Date(detail.paymentSummary.holdExpiresAt).toLocaleString()}.` : ""}</p></CardContent></Card> : null}
       </section>
 
       {isOwner && (isOpen || detail.taskStatus === "pending_payment" || hasAssignment || detail.taskStatus === "cancelled") ? <section className="mt-6 max-w-3xl"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">{detail.taskStatus === "cancelled" ? "Retained applications" : "Applications"}</p><h2 className="mt-1 text-xl font-bold">{detail.taskStatus === "cancelled" ? "Kept for history" : "Compare applicants"}</h2><TaskApplications readOnly={!isOpen} task={task} /></section> : null}
       {!isDraft ? <section className="mt-6 max-w-3xl"><TaskChat task={task} /></section> : null}
     </Shell>
   );
+}
+
+function paymentStatusLabel(status: string) {
+  if (status === "PAID_PENDING_COMPLETION") return "Payment confirmed";
+  if (status === "RELEASED") return "Payout released";
+  if (status === "REFUNDED") return "Refunded";
+  if (status === "DISPUTED") return "Payment under review";
+  if (status === "CHECKOUT_STARTED") return "Awaiting payment";
+  return "Payment not completed";
+}
+
+function paymentStatusMessage(status: string) {
+  if (status === "PAID_PENDING_COMPLETION") return "Payment confirmed. The task is now in progress; it becomes complete after the work is submitted and reviewed.";
+  if (status === "RELEASED") return "Payment was confirmed and the Tasker payout was released.";
+  if (status === "REFUNDED") return "This payment was refunded.";
+  if (status === "DISPUTED") return "Payment was received, but payout is paused while the issue is reviewed.";
+  if (status === "CHECKOUT_STARTED") return "Waiting for Maya to confirm the Poster’s payment.";
+  return "Payment was not completed. The Poster can retry checkout.";
 }

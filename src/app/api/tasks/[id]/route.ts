@@ -1,5 +1,7 @@
 import { ok, problem, problemWithCode, requireCapability } from "@/lib/api/response";
 import { loadActorFromHeaders } from "@/lib/auth/actor";
+import { prisma } from "@/lib/prisma";
+import { refreshMayaSandboxPaymentStatus } from "@/lib/payments/service";
 import { getPublicTaskDetail } from "@/lib/tasks/discovery-service";
 import { taskFailureResponse } from "@/lib/tasks/http";
 import { deleteTask, updateTask } from "@/lib/tasks/service";
@@ -14,6 +16,20 @@ export async function GET(
 ) {
   const { id } = await context.params;
   const actor = await loadActorFromHeaders(request.headers);
+  if (actor?.id && process.env.PAYMENT_PROVIDER === "maya" && process.env.MAYA_MODE === "sandbox") {
+    const paymentContext = await prisma.task.findUnique({
+      where: { id },
+      select: {
+        posterId: true,
+        status: true,
+        assignment: { select: { taskerId: true } },
+      },
+    });
+    const isParticipant = paymentContext?.posterId === actor.id || paymentContext?.assignment?.taskerId === actor.id;
+    if (paymentContext?.status === "PENDING_PAYMENT" && isParticipant) {
+      await refreshMayaSandboxPaymentStatus({ posterId: paymentContext.posterId, taskId: id });
+    }
+  }
   const detail = await getPublicTaskDetail(id, actor?.id ?? null);
 
   if (!detail) return problem("Task not found", 404);
