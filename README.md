@@ -1,50 +1,44 @@
 # TaskHive
 
-TaskHive is a frontend prototype for a planned production-ready marketplace across the Philippines. Adults can browse local services and curated remote tasks; one account can post and task. The intended product includes task applications, provider-managed payment/payout, completion, support, and reviews. See [the SRS](docs/SRS.md) and [user flows](docs/Design%20Guidelines/USER_FLOWS.md) for the approved direction.
+TaskHive is a marketplace for adults across the Philippines to post and complete local community tasks and a curated set of remote work. Local categories are errands, delivery, cleaning, repairs, moving, and tutoring; remote categories are tutoring, writing, design, and translation. One account can act as both a Poster and a Tasker. See [the SRS](docs/SRS.md) and [user flows](docs/Design%20Guidelines/USER_FLOWS.md) for the approved product direction.
 
-The UI does not yet connect to a marketplace backend. Firebase Authentication is configured for Production, but this Firebase-auth code has not yet been deployed or smoke-tested. Local/static marketplace interactions remain demonstration behavior, not durable task data, payment processing.
+The application is full-stack. Guests browse; signed-in accounts post tasks, apply, chat, hire, pay through a hosted checkout, confirm completion, and review. Marketplace records are persisted in PostgreSQL — the production UI is not backed by client-side mock data.
 
-## Proposed Production Architecture
+## Stack
+
 - Next.js App Router + React + TypeScript
-- REST API Route Handlers under `src/app/api`
-- Firebase Authentication for identity and sessions only
-- Prisma + Supabase PostgreSQL for core marketplace data
-- MongoDB Atlas for chat/log-style data
-- Upstash QStash for async jobs
-- Payment provider not selected; evaluate PayMongo first, subject to eligibility and capability confirmation
-- Mapbox for task locations
-- Resend for email notifications
-- Cloudinary for profile, portfolio, and proof uploads
-- GitHub Actions for CI
+- REST API route handlers under `src/app/api`; the browser only calls this API
+- Firebase Authentication for identity and server-verified session cookies
+- Prisma + Supabase PostgreSQL for marketplace data
+- Hosted checkout adapters for Maya sandbox, Stripe, and PayMongo (no provider is final)
+- Upstash QStash for async email jobs and Resend for delivery
+- Cloudinary for uploads, Leaflet + OpenStreetMap + Photon for maps and address search
+- GitHub Actions CI (lint, typecheck, tests, Prisma validation, build)
+
+## The marketplace loop
+
+1. A Poster publishes a task (`draft` → `open`).
+2. Taskers browse an approximate service area and apply with a bid (bidding tasks) or a request (fixed-price tasks).
+3. The Poster hires exactly one Tasker inside a DB transaction; the task enters `pending_payment` with a hold window. Other applications stay pending.
+4. Hosted checkout confirms payment on the provider webhook — never on the redirect alone — activating the assignment and revealing the exact service address to the assigned Tasker.
+5. The Tasker marks the work finished with evidence; the Poster confirms and releases the payout, or it auto-releases 48 hours after submission unless a dispute is opened.
+6. Both sides can review after release. Disputes, cancellations, and reports go to Admin review.
+
+The exact address stays hidden until payment succeeds and the assignment activates. Reviews publish when both participants review or after a 14-day window.
 
 ## Getting Started
-Install dependencies:
 
 ```bash
 pnpm install
-```
-
-Copy the environment template:
-
-```bash
 cp .env.example .env.local
-```
-
-Generate Prisma Client:
-
-```bash
 pnpm prisma:generate
-```
-
-Start the development server:
-
-```bash
 pnpm dev
 ```
 
-Open `http://localhost:3000`.
+Open `http://localhost:3000`. `.env.example` lists every variable the app, scripts, and tests read, grouped by service.
 
 ## Useful Commands
+
 ```bash
 pnpm lint
 pnpm typecheck
@@ -55,26 +49,16 @@ pnpm verify
 pnpm providers:check
 ```
 
-Before enabling payment adapters or production jobs, follow the
-[provider readiness checks](docs/provider-readiness.md). The check uses explicitly
-exported deployment settings, reports missing configuration without secrets,
-and fails until both integrations are ready. Production checkout remains disabled.
+`pnpm verify` runs lint, typecheck, Prisma validation, tests, and a production build.
 
-The database security check and PostgreSQL regression suite are documented in
-[Public-table database security](docs/database-security.md). CI runs these against
-a disposable migrated database; integration tests require an explicit test URL.
+## Testing
 
-
-Authentication correlation IDs, redacted failure categories, and opt-in dependency
-timings are documented in [Authentication diagnostics](docs/auth-diagnostics.md).
-
-Admin queue pagination, timing diagnostics, regional-placement evaluation, and
-the disposable PostgreSQL suite are documented in
-[Admin dashboard performance](docs/admin-performance.md).
+`pnpm test` runs the unit and HTTP route suites (600+ tests) with Vitest. CI additionally runs the disposable PostgreSQL security and integration suites against a migrated database; those require explicit test URLs and never fall back to `DATABASE_URL`.
 
 ## Important Notes
-- PayMongo is an evaluation candidate, not a confirmed provider. Do not implement provider-managed payout until marketplace eligibility and required capabilities are verified.
+
+- No payment provider is final. Maya sandbox is used to evaluate hosted checkout; Stripe and PayMongo adapters exist behind the same interface. The 5% TaskHive fee is provisional and deducted from the Tasker payout.
 - TaskHive must not describe provider-managed payout as legal escrow.
-- The frontend should call the app's custom REST API instead of directly mutating external services once the backend is implemented.
-- The 5% TaskHive fee is provisional and deducted from Tasker payout in the approved product direction.
+- Production checkout remains disabled until provider eligibility and required capabilities are confirmed.
 - Admin is global across the whole TaskHive app, not per community.
+- Legal, privacy, consumer, tax, verification, and payment requirements still need qualified review before production launch.
