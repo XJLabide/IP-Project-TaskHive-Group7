@@ -3,6 +3,7 @@ import { notifyAdmins, notifyUser } from "@/lib/notifications";
 import { isUniqueViolation } from "@/lib/db/errors";
 import { reviewDueAt } from "@/lib/support/rules";
 import { toDomainFulfillment, toDomainTaskStatus } from "@/lib/tasks/mapping";
+import type { TaskLifecycleStatus } from "@/lib/tasks/lifecycle";
 import {
   autoReleaseAt,
   canConfirmCompletion,
@@ -852,4 +853,209 @@ export async function getReviewOverview(
         ) / 10;
 
   return { averageRating, opportunities, waiting, received };
+}
+
+function toIsoString(value: Date | null | undefined): string | null {
+  return value ? value.toISOString() : null;
+}
+
+export type CompletionView = {
+  taskId: string;
+  taskStatus: TaskLifecycleStatus;
+  isPoster: boolean;
+  isTasker: boolean;
+  assignment: {
+    status: string;
+    taskerName: string | null;
+    completedAt: string | null;
+    completionNote: string | null;
+    completionUrl: string | null;
+    autoReleaseAt: string | null;
+    reminderSentAt: string | null;
+    payoutReleasedAt: string | null;
+    amountCents: number;
+    platformFeeCents: number;
+    payoutCents: number;
+  } | null;
+  dispute: {
+    id: string;
+    reason: string;
+    openedByName: string | null;
+    createdAt: string;
+  } | null;
+  cancellation: {
+    id: string;
+    reason: string;
+    status: string;
+    reviewDueAt: string;
+    requestedByName: string | null;
+  } | null;
+  review: {
+    unlocked: boolean;
+    mine: {
+      rating: number;
+      comment: string | null;
+      publishAt: string | null;
+      publishedAt: string | null;
+    } | null;
+    counterpart: {
+      rating: number;
+      comment: string | null;
+      publishedAt: string;
+    } | null;
+  };
+};
+
+/**
+ * Participant-only snapshot for the completion panel. The Poster and the
+ * assigned Tasker see the submitted evidence and payout state; everyone else
+ * is rejected so completion details never leak into public task reads.
+ */
+export async function getCompletionView(
+  viewerId: string,
+  taskId: string,
+): Promise<{ ok: true; view: CompletionView } | CompletionFailure> {
+  const task = await prisma.task.findUnique({
+    where: { id: taskId },
+    select: {
+      id: true,
+      posterId: true,
+      status: true,
+      assignment: {
+        select: {
+          taskerId: true,
+          status: true,
+          completedAt: true,
+          completionNote: true,
+          completionUrl: true,
+          autoReleaseAt: true,
+          reminderSentAt: true,
+          tasker: { select: { name: true } },
+        },
+      },
+      payments: {
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: { id: true, amountCents: true, platformFeeCents: true },
+      },
+      disputes: {
+        where: { status: "OPEN" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          reason: true,
+          createdAt: true,
+          openedBy: { select: { name: true } },
+        },
+      },
+      cancellations: {
+        where: { status: "OPEN" },
+        orderBy: { createdAt: "desc" },
+        take: 1,
+        select: {
+          id: true,
+          reason: true,
+          status: true,
+          reviewDueAt: true,
+          requestedBy: { select: { name: true } },
+        },
+      },
+      reviews: {
+        select: {
+          reviewerId: true,
+          rating: true,
+          comment: true,
+          publishAt: true,
+          publishedAt: true,
+        },
+      },
+    },
+  });
+
+  if (!task) return failure("not_found", "Task not found.");
+
+  const isPoster = task.posterId === viewerId;
+  const isTasker = task.assignment?.taskerId === viewerId;
+  if (!isPoster && !isTasker) {
+    return failure(
+      "not_participant",
+      "Completion details are limited to the Poster and assigned Tasker.",
+    );
+  }
+
+  const payment = task.payments[0] ?? null;
+  const payout = payment
+    ? await prisma.payout.findUnique({
+        where: { paymentId: payment.id },
+        select: { releasedAt: true },
+      })
+    : null;
+
+  const mine = task.reviews.find((review) => review.reviewerId === viewerId) ?? null;
+  const counterpart = task.reviews.find((review) => review.reviewerId !== viewerId) ?? null;
+  const dispute = task.disputes[0] ?? null;
+  const cancellation = task.cancellations[0] ?? null;
+
+  return {
+    ok: true,
+    view: {
+      taskId: task.id,
+      taskStatus: toDomainTaskStatus[task.status],
+      isPoster,
+      isTasker,
+      assignment: task.assignment
+        ? {
+            status: task.assignment.status,
+            taskerName: task.assignment.tasker.name,
+            completedAt: toIsoString(task.assignment.completedAt),
+            completionNote: task.assignment.completionNote,
+            completionUrl: task.assignment.completionUrl,
+            autoReleaseAt: toIsoString(task.assignment.autoReleaseAt),
+            reminderSentAt: toIsoString(task.assignment.reminderSentAt),
+            payoutReleasedAt: toIsoString(payout?.releasedAt),
+            amountCents: payment?.amountCents ?? 0,
+            platformFeeCents: payment?.platformFeeCents ?? 0,
+            payoutCents:
+              (payment?.amountCents ?? 0) - (payment?.platformFeeCents ?? 0),
+          }
+        : null,
+      dispute: dispute
+        ? {
+            id: dispute.id,
+            reason: dispute.reason,
+            openedByName: dispute.openedBy.name,
+            createdAt: toIsoString(dispute.createdAt) as string,
+          }
+        : null,
+      cancellation: cancellation
+        ? {
+            id: cancellation.id,
+            reason: cancellation.reason,
+            status: cancellation.status,
+            reviewDueAt: toIsoString(cancellation.reviewDueAt) as string,
+            requestedByName: cancellation.requestedBy.name,
+          }
+        : null,
+      review: {
+        unlocked: task.status === "COMPLETED" || Boolean(payout?.releasedAt),
+        mine: mine
+          ? {
+              rating: mine.rating,
+              comment: mine.comment,
+              publishAt: toIsoString(mine.publishAt),
+              publishedAt: toIsoString(mine.publishedAt),
+            }
+          : null,
+        counterpart:
+          counterpart && counterpart.publishedAt
+            ? {
+                rating: counterpart.rating,
+                comment: counterpart.comment,
+                publishedAt: toIsoString(counterpart.publishedAt) as string,
+              }
+            : null,
+      },
+    },
+  };
 }

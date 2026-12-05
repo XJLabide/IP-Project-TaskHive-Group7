@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { Globe2, MapPin, Pencil, Trash2 } from "lucide-react";
@@ -19,6 +19,7 @@ import { publicTaskToSummary } from "@/lib/tasks/public-ui";
 import { formatTaskDeadline, taskStatusClass, taskStatusLabel } from "@/lib/tasks/ui";
 import { TaskProgress } from "@/components/task/task-progress";
 import { evidenceError } from "@/lib/completion/rules";
+import { PersistentTaskCompletionPanel } from "@/components/task/persistent-task-completion-panel";
 
 export function PersistentTaskDetail() {
   const { id } = useParams<{ id: string }>();
@@ -30,6 +31,17 @@ export function PersistentTaskDetail() {
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const [saving, setSaving] = useState(false);
+
+  const refreshDetail = useCallback(async () => {
+    try {
+      const next = await requestData<PublicTaskDetail>(
+        `/api/tasks/${encodeURIComponent(id)}`,
+      );
+      setDetail(next);
+    } catch {
+      // Keep the current view; the action feedback already explains failures.
+    }
+  }, [id]);
   const [completionNote, setCompletionNote] = useState("");
   const [completionUrl, setCompletionUrl] = useState("");
   const [completionError, setCompletionError] = useState("");
@@ -278,6 +290,17 @@ export function PersistentTaskDetail() {
           </Card>
         ) : null}
       </section>
+
+      {hasAssignment ? (
+        <section className="mt-6 max-w-3xl">
+          <PersistentTaskCompletionPanel
+            isPoster={isOwner}
+            isTasker={detail.isAssignedTasker}
+            onChanged={() => void refreshDetail()}
+            task={task}
+          />
+        </section>
+      ) : null}
 
       {isOwner && (isOpen || detail.taskStatus === "pending_payment" || hasAssignment || detail.taskStatus === "cancelled") ? <section className="mt-6 max-w-3xl"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">{detail.taskStatus === "cancelled" ? "Retained applications" : "Applications"}</p><h2 className="mt-1 text-xl font-bold">{detail.taskStatus === "cancelled" ? "Kept for history" : "Compare applicants"}</h2><TaskApplications readOnly={!isOpen} task={task} /></section> : null}
       {!isDraft ? <section className="mt-6 max-w-3xl"><TaskChat isOwner={isOwner} task={task} /></section> : null}
