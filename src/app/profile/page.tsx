@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Check, Mail, UserRound } from "lucide-react";
+import { useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { fieldClass } from "@/components/ui/field";
 import { AppShell } from "@/components/layout/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -13,7 +16,7 @@ import { ProfileNameForm } from "@/components/viewer/profile-name-form";
 import { useViewer } from "@/components/viewer/viewer-provider";
 
 export default function ProfilePage() {
-  const { viewer } = useViewer();
+  const { viewer, isPreview } = useViewer();
 
   if (!viewer.signedIn) {
     return (
@@ -54,6 +57,7 @@ export default function ProfilePage() {
                 label="Name"
                 value={viewer.displayName ?? "Not added"}
               />
+              {!isPreview ? <EditName displayName={viewer.displayName} /> : null}
               <ContactRow
                 done={emailDone}
                 icon={<Mail className="h-4 w-4" />}
@@ -76,6 +80,92 @@ export default function ProfilePage() {
         </aside>
       </div>
     </AppShell>
+  );
+}
+
+function EditName({ displayName }: { displayName: string | null }) {
+  const router = useRouter();
+  const [editing, setEditing] = useState(false);
+  const [name, setName] = useState("");
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState("");
+
+  async function saveName(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const trimmedName = name.trim();
+    if (trimmedName.length < 2) {
+      setError("Enter a name with at least two characters.");
+      return;
+    }
+
+    setPending(true);
+    setError("");
+    try {
+      const response = await fetch("/api/users/me", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ name: trimmedName }),
+      });
+      if (!response.ok) {
+        setError("Could not save your name. Please try again.");
+        return;
+      }
+      setEditing(false);
+      router.refresh();
+    } catch {
+      setError("Could not save your name. Check your connection and try again.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  if (!editing) {
+    return (
+      <Button
+        className="w-fit"
+        onClick={() => {
+          setName(displayName ?? "");
+          setError("");
+          setEditing(true);
+        }}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        Edit name
+      </Button>
+    );
+  }
+
+  return (
+    <form aria-busy={pending} className="grid gap-2" onSubmit={saveName}>
+      <label className="grid gap-1 text-sm font-medium">
+        Full name
+        <input
+          aria-describedby={error ? "profile-name-error" : undefined}
+          aria-invalid={error ? true : undefined}
+          autoComplete="name"
+          className={fieldClass}
+          disabled={pending}
+          onChange={(event) => setName(event.target.value)}
+          required
+          value={name}
+        />
+      </label>
+      {error ? (
+        <p className="text-sm text-[#a01a26] dark:text-[#F04452]" id="profile-name-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={pending} size="sm" type="submit">
+          {pending ? "Saving…" : "Save name"}
+        </Button>
+        <Button disabled={pending} onClick={() => setEditing(false)} size="sm" type="button" variant="outline">
+          Cancel
+        </Button>
+      </div>
+    </form>
   );
 }
 

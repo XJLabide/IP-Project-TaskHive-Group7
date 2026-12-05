@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { onAuthStateChanged } from "firebase/auth";
+import { onAuthStateChanged, reload } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth, isFirebaseClientConfigured } from "@/lib/auth/firebase-client";
 import { viewerSnapshot } from "@/lib/viewer/presentation";
@@ -119,13 +119,13 @@ export function ViewerProvider({
 
   return (
     <ViewerContext.Provider value={value}>
-      <FirebaseSessionBridge />
+      <FirebaseSessionBridge emailVerified={initialViewer?.emailVerified ?? false} />
       {children}
     </ViewerContext.Provider>
   );
 }
 
-function FirebaseSessionBridge() {
+function FirebaseSessionBridge({ emailVerified }: { emailVerified: boolean }) {
   const router = useRouter();
 
   useEffect(() => {
@@ -145,6 +145,42 @@ function FirebaseSessionBridge() {
       }
     });
   }, [router]);
+
+  useEffect(() => {
+    if (emailVerified || !isFirebaseClientConfigured()) return;
+
+    const auth = getFirebaseClientAuth();
+    let checking = false;
+    let active = true;
+
+    async function checkVerification() {
+      const user = auth.currentUser;
+      if (!user || checking || document.visibilityState !== "visible") return;
+
+      checking = true;
+      try {
+        await reload(user);
+        if (!active || auth.currentUser !== user || !user.emailVerified) return;
+        await establishServerSession(user);
+        if (active) router.refresh();
+      } catch {
+        // A later check can retry if Firebase or the session endpoint is unavailable.
+      } finally {
+        checking = false;
+      }
+    }
+
+    window.addEventListener("focus", checkVerification);
+    document.addEventListener("visibilitychange", checkVerification);
+    const interval = window.setInterval(checkVerification, 30_000);
+
+    return () => {
+      active = false;
+      window.removeEventListener("focus", checkVerification);
+      document.removeEventListener("visibilitychange", checkVerification);
+      window.clearInterval(interval);
+    };
+  }, [emailVerified, router]);
 
   return null;
 }
