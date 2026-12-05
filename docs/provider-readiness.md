@@ -4,9 +4,13 @@ Issue #67 separates configuration readiness from evidence that an integration
 works. Configuration checks cannot establish payment-provider eligibility,
 validate credentials with a vendor, or prove a live webhook was delivered.
 
-Production checkout remains unavailable under the existing sandbox-only release
-policy. Completing these checks does not approve a payment provider for launch or
-add provider-managed payout capability.
+Production checkout remains disabled by default. For temporary sandbox testing
+on a non-final production deployment only, an operator may explicitly set
+`PAYMENT_PROVIDER=maya`, `MAYA_MODE=sandbox`, and
+`MAYA_PRODUCTION_SANDBOX_ENABLED=true`. This uses Maya's shared sandbox account;
+it does not enable live payments or provider-managed payout. Sandbox checkouts
+still write payment and assignment state to the production database. Remove the
+opt-in after testing.
 
 ## Deployment and startup
 
@@ -28,7 +32,7 @@ the normal build and server can still run with that integration disabled.
 | --- | --- | --- |
 | Stripe adapter | `PAYMENT_PROVIDER=stripe`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | `PAYMENT_SANDBOX_VERIFIED=true`, `PAYMENT_WEBHOOK_VERIFIED=true` |
 | PayMongo adapter | `PAYMENT_PROVIDER=paymongo`, `PAYMONGO_SECRET_KEY`, `PAYMONGO_WEBHOOK_SECRET` | Same payment attestations |
-| Maya sandbox | `PAYMENT_PROVIDER=maya`, `MAYA_MODE=sandbox`; existing shared sandbox keys or explicit overrides | Available only outside production |
+| Maya sandbox | `PAYMENT_PROVIDER=maya`, `MAYA_MODE=sandbox`; production additionally requires `MAYA_PRODUCTION_SANDBOX_ENABLED=true` | Shared sandbox keys; never live payments |
 | QStash | `QSTASH_TOKEN`, `QSTASH_DESTINATION_URL`, `QSTASH_CURRENT_SIGNING_KEY`, `QSTASH_NEXT_SIGNING_KEY` | `QSTASH_DELIVERY_VERIFIED=true` |
 
 Required values must be nonblank. QStash's destination must be HTTPS with path

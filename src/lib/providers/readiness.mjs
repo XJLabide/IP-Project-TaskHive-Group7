@@ -39,6 +39,9 @@ export function paymentsReadiness(env = process.env) {
     env.PAYMENT_PROVIDER === "paymongo" ? "paymongo" :
     env.PAYMENT_PROVIDER === "maya" ? "maya" : "disabled";
   const production = isProductionDeployment(env);
+  const mayaSandbox = provider === "maya" && env.MAYA_MODE === "sandbox";
+  const productionMayaSandbox = mayaSandbox && production &&
+    env.MAYA_PRODUCTION_SANDBOX_ENABLED === "true";
   const issues = [];
   const required = provider === "stripe" ? ["STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET"] :
     provider === "paymongo" ? ["PAYMONGO_SECRET_KEY", "PAYMONGO_WEBHOOK_SECRET"] : [];
@@ -46,17 +49,21 @@ export function paymentsReadiness(env = process.env) {
     if (!env[name]?.trim()) issues.push(`${name} is required`);
   }
   if (provider === "disabled") issues.push("PAYMENT_PROVIDER must select a supported provider");
-  if (provider === "maya" && (production || env.MAYA_MODE !== "sandbox")) {
-    issues.push("Maya is available only in a non-production sandbox");
+  if (provider === "maya" && !mayaSandbox) {
+    issues.push("MAYA_MODE must be sandbox for Maya checkout");
   }
-  if (production) {
+  if (mayaSandbox && production && !productionMayaSandbox) {
+    issues.push("Maya sandbox checkout is disabled in production without MAYA_PRODUCTION_SANDBOX_ENABLED=true");
+  }
+  if (production && !productionMayaSandbox) {
     if (env.PAYMENT_SANDBOX_VERIFIED !== "true") issues.push("PAYMENT_SANDBOX_VERIFIED must attest to the completed sandbox payment exercise");
     if (env.PAYMENT_WEBHOOK_VERIFIED !== "true") issues.push("PAYMENT_WEBHOOK_VERIFIED must attest to the completed webhook exercise");
   }
   return {
     provider,
     ready: issues.length === 0,
-    checkoutEnabled: issues.length === 0 && provider === "maya" && !production,
+    checkoutEnabled: issues.length === 0 && provider === "maya" &&
+      (!production || productionMayaSandbox),
     issues,
   };
 }

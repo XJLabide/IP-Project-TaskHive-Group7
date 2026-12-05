@@ -46,9 +46,13 @@ describe("provider readiness report", () => {
     expect(report.payments).toMatchObject({ ready: true, checkoutEnabled: true });
   });
 
-  it("refuses Maya in production and treats an unrecognized deployment environment conservatively", () => {
+  it("refuses Maya in production unless the explicit sandbox opt-in is enabled", () => {
     const report = providerReadiness({ NODE_ENV: "production", VERCEL_ENV: "unexpected", PAYMENT_PROVIDER: "maya", MAYA_MODE: "sandbox", PAYMENT_SANDBOX_VERIFIED: "true", PAYMENT_WEBHOOK_VERIFIED: "true" });
     expect(report.production).toBe(true);
     expect(report.payments).toMatchObject({ ready: false, checkoutEnabled: false });
+
+    const optedIn = providerReadiness({ NODE_ENV: "production", VERCEL_ENV: "production", PAYMENT_PROVIDER: "maya", MAYA_MODE: "sandbox", MAYA_PRODUCTION_SANDBOX_ENABLED: "true" });
+    expect(optedIn.production).toBe(true);
+    expect(optedIn.payments).toMatchObject({ ready: true, checkoutEnabled: true });
   });
 });
