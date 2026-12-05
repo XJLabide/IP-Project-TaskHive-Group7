@@ -13,7 +13,7 @@ Give the team one agreed description of the production marketplace and its core 
 ## Locked product direction
 - Production-ready, nationwide Philippines marketplace for adults.
 - Guests browse publicly; account actions require a basic profile and verified email plus 18+ attestation.
-- One account supports Poster and Tasker roles; stronger Tasker identity verification is required before assignment.
+- One account supports Poster and Tasker roles; the basic profile gate applies before posting or applying.
 - Local and curated remote fulfillment are supported; fulfillment and hiring are separate choices.
 - Bidding and fixed-price requests both use manual Poster selection of exactly one Tasker.
 - Provider-managed payment and payout, with PayMongo evaluated first but not yet selected or confirmed.
@@ -31,7 +31,7 @@ Give the team one agreed description of the production marketplace and its core 
 ## Acceptance criteria
 - A teammate can explain the target market, users, launch categories, and prototype boundary without guessing.
 - The team can trace public discovery through selection, provider payment, completion, support, and review.
-- Verification gating, local-address privacy, application invalidation, payment retry, cancellations, disputes, and review timing are unambiguous.
+- Basic profile gates, local-address privacy, application invalidation, payment retry, cancellations, disputes, and review timing are unambiguous.
 - All proposed external providers and unresolved launch dependencies are identified as provisional.
 - Figma screens use the SRS and user flows as the source of truth.
 

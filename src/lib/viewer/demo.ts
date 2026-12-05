@@ -4,10 +4,7 @@ import { viewerSnapshot, type ViewerSnapshot } from "./presentation";
 export const previewKinds = [
   "guest",
   "incomplete",
-  "pending",
-  "rejected",
-  "appealed",
-  "verified",
+  "participant",
   "admin",
 ] as const;
 
@@ -31,8 +28,6 @@ function actor(overrides: Partial<MarketplaceActor>): MarketplaceActor {
     name: complete.name,
     emailVerified: complete.emailVerified,
     ageAttested: complete.ageAttested,
-    verification: "pending",
-    appealCount: 0,
     isAdmin: false,
     ...overrides,
   };
@@ -44,13 +39,9 @@ const demoActors: Record<PreviewKind, MarketplaceActor | null> = {
     name: "Ana Reyes",
     emailVerified: true,
     ageAttested: false,
-    verification: "not_started",
   }),
-  pending: actor({ verification: "pending" }),
-  rejected: actor({ verification: "rejected", appealCount: 0 }),
-  appealed: actor({ verification: "rejected", appealCount: 1 }),
-  verified: actor({ verification: "verified" }),
-  admin: actor({ verification: "verified", isAdmin: true }),
+  participant: actor({}),
+  admin: actor({ isAdmin: true }),
 };
 
 /** Deterministic viewers used by the demo state switcher and the state gallery. */

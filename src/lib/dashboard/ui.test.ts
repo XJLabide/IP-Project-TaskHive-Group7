@@ -6,7 +6,6 @@ import {
   formatHoldDue,
   formatMoney,
   taskStatusTone,
-  verificationTone,
 } from "./ui";
 
 describe("dashboard metrics", () => {
@@ -109,14 +108,5 @@ describe("task status tone", () => {
     expect(taskStatusTone("cancelled")).toBe("negative");
     expect(taskStatusTone("disputed")).toBe("negative");
     expect(taskStatusTone("draft")).toBe("neutral");
-  });
-});
-
-describe("verification tone", () => {
-  it("uses green only for a passed identity check", () => {
-    expect(verificationTone("verified")).toBe("positive");
-    expect(verificationTone("rejected")).toBe("negative");
-    expect(verificationTone("pending")).toBe("pending");
-    expect(verificationTone("not_started")).toBe("neutral");
   });
 });

@@ -611,13 +611,6 @@ export type SupportQueue = {
     evidenceNote: string | null;
     evidenceUrl: string | null;
   }>;
-  verificationAppeals: Array<{
-    userId: string;
-    name: string;
-    appealedAt: Date | null;
-    appealNote: string | null;
-    dueAt: Date;
-  }>;
   recentTasks: Array<{
     id: string;
     title: string;
@@ -649,7 +642,6 @@ export type SupportQueue = {
     openReports: number;
     openDisputes: number;
     openCancellations: number;
-    pendingVerificationAppeals: number;
   };
 };
 

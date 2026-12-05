@@ -44,11 +44,9 @@ and their response contracts remain unchanged.
 
 ### GET /api/profiles/:id
 
-This public endpoint returns only id, name, skills, verificationStatus,
-taskerRating, posterRating, completedTasks, and postedTasks. The verified badge is
-shown only for a stored VERIFIED decision; all other verification states become
-not_verified, without disclosing rejection or appeal details. Missing/suspended
-accounts return 404. Read failures return a generic 503. Success uses no-store.
+This public endpoint returns only id, name, skills, taskerRating, posterRating,
+completedTasks, and postedTasks. Missing/suspended accounts return 404. Read
+failures return a generic 503. Success uses no-store.
 
 Ratings are role-specific database averages of reviews for completed tasks whose
 publishedAt is no later than the current time. No published ratings means null,

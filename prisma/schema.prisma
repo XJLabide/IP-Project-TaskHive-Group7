@@ -10,14 +10,6 @@ datasource db {
 enum UserStatus {
   ACTIVE
   SUSPENDED
-  PENDING_VERIFICATION
-}
-
-enum VerificationStatus {
-  NOT_STARTED
-  PENDING
-  VERIFIED
-  REJECTED
 }
 
 enum NotificationEmailStatus {
@@ -25,13 +17,6 @@ enum NotificationEmailStatus {
   FAILED
   SENT
   SKIPPED
-}
-
-enum VerificationAppealStatus {
-  NONE
-  PENDING
-  APPROVED
-  DENIED
 }
 
 enum TaskStatus {
@@ -119,7 +104,7 @@ model User {
   phoneVerified Boolean    @default(false)
   ageAttestedAt DateTime?
   image         String?
-  status        UserStatus @default(PENDING_VERIFICATION)
+  status        UserStatus @default(ACTIVE)
   isAdmin       Boolean    @default(false)
   createdAt     DateTime   @default(now())
   updatedAt     DateTime   @updatedAt
@@ -127,7 +112,6 @@ model User {
   accounts      Account[]
   sessions      Session[]
   profile       Profile?
-  taskerVerification TaskerVerification?
   postedTasks   Task[]     @relation("PostedTasks")
   bids          Bid[]
   taskRequests  TaskRequest[]
@@ -205,33 +189,6 @@ model Profile {
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
   user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-}
-
-/// Admin-reviewed Tasker identity check. One consented ID image is private and
-/// removed after review; the record retains only decision and consent metadata.
-model TaskerVerification {
-  id                      String                   @id @default(cuid())
-  userId                  String                   @unique
-  status                  VerificationStatus       @default(NOT_STARTED)
-  providerReference       String?
-  rejectionReason         String?
-  appealStatus            VerificationAppealStatus @default(NONE)
-  appealCount             Int                      @default(0)
-  appealNote              String?
-  idDocumentPublicId      String?
-  idDocumentFormat        String?
-  idDocumentUploadedAt    DateTime?
-  idDocumentConsentAt     DateTime?
-  submittedAt             DateTime?
-  decidedAt               DateTime?
-  appealedAt              DateTime?
-  applicationsWithdrawnAt DateTime?
-  createdAt               DateTime                 @default(now())
-  updatedAt               DateTime                 @updatedAt
-  user                    User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([status])
-  @@index([appealStatus, appealedAt, userId])
 }
 
 model Category {

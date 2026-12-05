@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 type Render = {
   counts: { verify: number; reads: number; updates: number };
   elapsedMs: number;
-  actors: { id: string; isAdmin: boolean; ageAttested: boolean; verification: string; appealCount: number }[];
+  actors: { id: string; isAdmin: boolean; ageAttested: boolean }[];
   errors: string[];
   sessions: { user: Record<string, unknown> }[];
   diagnostics: { requestId: string; category: string; stage: string | null; timingsMs: Record<string, number> }[];
@@ -57,7 +57,7 @@ describe("request-scoped auth in the real React Server Component renderer", () =
   });
 
   it("refreshes authorization fields on the next request", () => {
-    expect(result.changed.actors[0]).toMatchObject({ isAdmin: true, ageAttested: false, verification: "rejected", appealCount: 1 });
+    expect(result.changed.actors[0]).toMatchObject({ isAdmin: true, ageAttested: false });
     expect(result.demoted.actors[0].isAdmin).toBe(false);
     expect(result.verificationChecks.length).toBeGreaterThan(0);
     expect(result.verificationChecks.every(Boolean)).toBe(true);

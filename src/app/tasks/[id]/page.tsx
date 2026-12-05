@@ -491,10 +491,6 @@ function DemoTaskDetailContent() {
           <h2 className="mt-1 text-xl font-bold">
             {isCancelled ? "Kept for history" : "Compare applicants"}
           </h2>
-          <p className="mb-4 mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            Pending-verification Taskers are visible here, but cannot be selected until their
-            identity check is complete.
-          </p>
           <TaskApplications readOnly={isCancelled || !isOpen} task={task} />
         </section>
       ) : null}

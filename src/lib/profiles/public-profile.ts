@@ -9,7 +9,6 @@ export async function getPublicProfile(userId: string, now = new Date()) {
       name: true,
       status: true,
       profile: { select: { skills: true } },
-      taskerVerification: { select: { status: true } },
     },
   });
   if (!user || user.status === "SUSPENDED") return null;
@@ -33,7 +32,6 @@ export async function getPublicProfile(userId: string, now = new Date()) {
   return {
     id: user.id,
     name: user.name,
-    verificationStatus: user.taskerVerification?.status === "VERIFIED" ? "verified" : "not_verified",
     taskerRating: taskerReviews._avg.rating,
     posterRating: posterReviews._avg.rating,
     completedTasks,

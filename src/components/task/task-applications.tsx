@@ -14,8 +14,6 @@ import {
 } from "@/lib/applications/demo";
 import {
   applicationStatusClass,
-  verificationClass,
-  verificationLabel,
 } from "@/lib/applications/ui";
 import { useViewer } from "@/components/viewer/viewer-provider";
 import type { TaskSummary } from "@/lib/tasks/types";
@@ -45,7 +43,6 @@ function DemoTaskApplications({
 }) {
   const { applicationsForTask, assignmentForTask, selectTasker } = useMarketplace();
   const { setStatus } = useMockTasks();
-  const { viewer } = useViewer();
   const [feedback, setFeedback] = useState("");
   const applications = applicationsForTask(task.id);
   const assignment = assignmentForTask(task.id);
@@ -88,7 +85,7 @@ function DemoTaskApplications({
   return (
     <div className="grid gap-3">
       <p className="text-xs text-zinc-400">
-        Demo: applications and verification states come from this browser session.
+        Demo applications come from this browser session.
       </p>
       {feedback ? (
         <p
@@ -104,7 +101,6 @@ function DemoTaskApplications({
         const approval = approvalFor(
           application,
           task,
-          application.tasker === viewer.displayName ? viewer.verification : undefined,
         );
         const selectable =
           approval.approvable &&
@@ -118,9 +114,6 @@ function DemoTaskApplications({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-bold">{application.tasker}</p>
-                  <Badge className={verificationClass(application.verification)}>
-                    {verificationLabel(application.verification)}
-                  </Badge>
                   {application.status !== "submitted" ? (
                     <Badge className={applicationStatusClass(application.status)}>
                       {applicationStatusLabel(application.status)}
@@ -244,7 +237,6 @@ function PersistentTaskApplications({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-bold">{application.taskerName ?? "Tasker"}</p>
-                  <Badge className={verificationClass(application.verification)}>{verificationLabel(application.verification)}</Badge>
                   {application.status !== "submitted" ? <Badge className={applicationStatusClass(application.status)}>{applicationStatusLabel(application.status)}</Badge> : null}
                 </div>
                 {application.amountCents !== null ? <p className="text-sm font-bold">PHP {(application.amountCents / 100).toFixed(2)}</p> : null}

@@ -20,8 +20,6 @@ export async function loadActorById(userId: string): Promise<MarketplaceActor | 
         name: "TaskHive Member",
         emailVerified: true,
         ageAttested: true,
-        verification: "verified",
-        appealCount: 0,
         isAdmin: false,
       };
     }

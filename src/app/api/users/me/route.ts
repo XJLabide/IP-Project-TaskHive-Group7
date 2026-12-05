@@ -2,7 +2,6 @@ import { ok, problem, requireUser } from "@/lib/api/response";
 import { loadActorById } from "@/lib/auth/actor";
 import { can } from "@/lib/domain/access";
 import { profileUpdateSchema } from "@/lib/validation";
-import { getVerification } from "@/lib/verification/service";
 import { prisma } from "@/lib/prisma";
 import { viewerSnapshot } from "@/lib/viewer/presentation";
 
@@ -24,11 +23,8 @@ export async function GET(request: Request) {
     gates: {
       canPost: can(actor, "post_task").allowed,
       canApply: can(actor, "apply_to_task").allowed,
-      canBeAssigned: can(actor, "be_assigned").allowed,
-      canAppealVerification: can(actor, "appeal_verification").allowed,
     },
     viewer: viewerSnapshot(actor),
-    verification: await getVerification(actor.id),
   });
 }
 
@@ -80,6 +76,5 @@ export async function PATCH(request: Request) {
 
   return ok({
     viewer: viewerSnapshot(actor),
-    verification: await getVerification(userId),
   });
 }

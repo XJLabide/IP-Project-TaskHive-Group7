@@ -80,7 +80,6 @@ export function selectDemoTasker(input: {
   const decision = canApprove({
     applicationStatus: input.application.status,
     taskStatus: input.task.status,
-    verification: input.application.verification,
   });
 
   if (!decision.allowed) return { ok: false, reason: decision.reason };

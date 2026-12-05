@@ -76,7 +76,6 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
     const result = submit({
       task,
       tasker,
-      verification: viewer.verification,
       values,
     });
     setSaving(false);
@@ -164,17 +163,7 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
                   <dd>{live.estimatedTime}</dd>
                 </div>
               ) : null}
-              <div className="flex justify-between gap-4">
-                <dt>Verification</dt>
-                <dd className="capitalize">{live.verification.replace("_", " ")}</dd>
-              </div>
             </dl>
-            {live.verification !== "verified" ? (
-              <p className="rounded-lg bg-[#FFD50D]/15 px-3 py-2 text-xs leading-5 text-zinc-700 dark:bg-[#FFC800]/10 dark:text-zinc-300">
-                The Poster can see this application, but cannot select you until your identity
-                verification is complete.
-              </p>
-            ) : null}
             {canWithdraw({
               applicationStatus: live.status,
               taskStatus: task.status,
@@ -394,9 +383,7 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
             <dl className="grid gap-1 text-sm text-zinc-600 dark:text-zinc-300">
               {live.amountCents !== null ? <div className="flex justify-between gap-4"><dt>Your bid</dt><dd className="font-semibold">PHP {(live.amountCents / 100).toFixed(2)}</dd></div> : null}
               {live.estimatedTime ? <div className="flex justify-between gap-4"><dt>Estimated time</dt><dd>{live.estimatedTime}</dd></div> : null}
-              <div className="flex justify-between gap-4"><dt>Verification</dt><dd className="capitalize">{live.verification.replace("_", " ")}</dd></div>
             </dl>
-            {live.verification !== "verified" ? <p className="rounded-lg bg-[#FFD50D]/15 px-3 py-2 text-xs leading-5 text-zinc-700 dark:bg-[#FFC800]/10 dark:text-zinc-300">The Poster can see this application, but cannot select you until your identity verification is complete.</p> : null}
             {live.status === "submitted" && task.status === "open" ? <Button onClick={() => void handleWithdraw(live.id)} size="sm" type="button" variant="outline">Withdraw application</Button> : null}
           </div>
         ) : null}

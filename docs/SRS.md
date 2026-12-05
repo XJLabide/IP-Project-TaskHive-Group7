@@ -7,11 +7,11 @@
 
 TaskHive is a production-ready marketplace for adults across the Philippines to post and complete local services and a curated set of remote tasks. One account can act as both Poster and Tasker. Guests can browse public tasks, while signing in and meeting the relevant account gates is required to act.
 
-This SRS defines the intended first production release. The repository has Firebase Authentication integration code, but no Firebase project is configured in this checkout and the marketplace UI still uses static/local data with no connected marketplace backend. Screens or interactions do not imply that production payments, identity verification, messaging, or marketplace persistence are implemented.
+This SRS defines the intended first production release. The repository has Firebase Authentication integration code, but no Firebase project is configured in this checkout and the marketplace UI still uses static/local data with no connected marketplace backend. Screens or interactions do not imply that production payments, messaging, or marketplace persistence are implemented.
 
 ### 1.1 First-release outcome
 
-The first production release must complete the core marketplace loop—discover, post, apply, select one Tasker, pay through a provider, complete, resolve support issues, and review—alongside the trust and support functions needed to operate it. Admin v1 includes reports, disputes, verification exceptions, and basic user/task oversight. Advanced analytics and category management are deferred.
+The first production release must complete the core marketplace loop—discover, post, apply, select one Tasker, pay through a provider, complete, resolve support issues, and review—alongside the trust and support functions needed to operate it. Admin v1 includes reports, disputes, basic user/task oversight. Advanced analytics and category management are deferred.
 
 ### 1.2 Supporting documents
 
@@ -28,15 +28,13 @@ The first production release must complete the core marketplace loop—discover,
 
 - Public browsing of tasks and marketplace information.
 - Account creation, sign-in, verified email, 18+ attestation, and a basic profile.
-- A single account that can post and task, with Tasker identity verification before assignment.
-- Admin review of one consented ID image for Tasker identity verification.
 - Local tasks across the Philippines and curated remote tasks.
 - Separate fulfillment mode (local or remote) and hiring mode (bidding or fixed-price).
 - Task creation, browsing, search, filters, task-scoped pre-application chat, bids/requests, withdrawal, manual Poster selection, and assignment.
 - Provider checkout at hire, provider-managed payout after completion, provisional 5% fee deducted from Tasker payout, refunds, and payment status history.
 - Completion evidence, confirmation, reminders, auto-release, disputes, cancellation review, and two-way reviews.
 - In-app inbox and email for key marketplace events.
-- Global Admin tools for reports, disputes, verification exceptions, and basic user/task oversight.
+- Global Admin tools for reports, disputes, basic user/task oversight.
 
 ### 2.2 Launch categories and boundaries
 
@@ -58,12 +56,9 @@ Native mobile apps, multiple Taskers per task, advanced analytics, category mana
 | Guest | Browse public tasks and platform information; may register or sign in. Cannot chat, apply, post, or access private account pages. |
 | Registered participant | One account may be Poster and Tasker. Before posting or applying: name, verified email, and 18+ attestation. A phone number is optional contact information and is not verified through TaskHive. |
 | Poster | Create and manage own tasks, review applications, manually select one Tasker, pay at hire, confirm completion, request cancellation, report, dispute, and review. |
-| Tasker (pending verification) | Browse and submit bids or fixed-price requests. Applications are marked pending verification and cannot be approved. |
-| Identity-verified Tasker | May be assigned, perform work, submit completion evidence, request cancellation, report, dispute, and review. Multiple active assignments are allowed; there is no platform hard limit. |
-| Verification-rejected Tasker | Browse only; may make one Admin appeal. Existing applications are withdrawn and Posters are notified. If the appeal succeeds, the Tasker must submit new applications. |
-| Admin | Global platform operator for reports, disputes, verification exceptions, and basic user/task oversight. Admin decisions and consequential actions must be recorded. |
+| Tasker | May be assigned, perform work, submit completion evidence, request cancellation, report, dispute, and review. Multiple active assignments are allowed; there is no platform hard limit. |
+| Admin | Global platform operator for reports, disputes, basic user/task oversight. Admin decisions and consequential actions must be recorded. |
 
-TaskHive collects one valid, unexpired government-issued photo ID image with the Tasker's explicit consent. The image is stored as an authenticated private asset and can be opened only by an Admin through the application. The image is deleted after an Admin decision; the database keeps the decision, consent timestamp, and audit record, not the image. A rejected Tasker may submit one written appeal after the image is deleted.
 
 ## 4. Marketplace rules
 
@@ -110,10 +105,7 @@ Either party may request cancellation after hire. Work and payout pause while Ad
 - **FR-002** The system shall support account creation and sign-in.
 - **FR-003** One account shall be able to act as Poster and Tasker.
 - **FR-004** Before posting or applying, a participant shall have a name, verified email, and 18+ attestation. Phone verification is not required because TaskHive does not send SMS.
-- **FR-005** The system shall require Tasker identity verification before assignment, while permitting pending Taskers to browse, bid, and request tasks.
-- **FR-006** The system shall collect one valid ID image with explicit consent, protect it from public access, restrict review to Admins, and delete it after an Admin decision while retaining the decision and audit metadata.
-- **FR-007** The system shall allow one Admin appeal after verification rejection and support exception review.
-- **FR-008** The system shall show tasks created, applications, assignments, messages, and relevant account/verification state in the signed-in experience.
+- **FR-008** The system shall show tasks created, applications, assignments, messages, and relevant account state in the signed-in experience.
 
 ### 6.2 Tasks and discovery
 
@@ -128,8 +120,7 @@ Either party may request cancellation after hire. Work and payout pause while Ad
 
 ### 6.3 Applications, selection, and chat
 
-- **FR-017** Verified or pending-verification Taskers who pass the basic action gate shall be able to bid on bidding tasks and request fixed-price tasks.
-- **FR-018** Applications from pending-verification Taskers shall be visible to Posters as pending and shall not be approvable.
+- **FR-017** Taskers who pass the basic action gate shall be able to bid on bidding tasks and request fixed-price tasks.
 - **FR-019** Posters shall manually select exactly one Tasker; the system shall not auto-approve or assign more than one Tasker to a task.
 - **FR-020** Taskers shall be able to withdraw their application before assignment.
 - **FR-021** Following selection, the system shall reserve the task/selected Tasker for a 24-hour payment window, preserve other pending applications, and reopen the task with those applications if the window expires unpaid.
@@ -151,7 +142,7 @@ Either party may request cancellation after hire. Work and payout pause while Ad
 
 ### 6.5 Admin and notifications
 
-- **FR-034** The system shall provide a global Admin queue for reports, disputes, verification exceptions, and basic user/task oversight.
+- **FR-034** The system shall provide a global Admin queue for reports, disputes, basic user/task oversight.
 - **FR-035** Admin actions and support decisions shall be auditable.
 - **FR-036** The system shall deliver key events to an in-app inbox and email.
 - **FR-037** Advanced analytics and category management shall not be required for the first release.
@@ -164,29 +155,27 @@ Either party may request cancellation after hire. Work and payout pause while Ad
 - **NFR-004 Accessibility/usability:** Support responsive desktop and mobile web, keyboard operation, clear validation, and understandable status/error messages.
 - **NFR-005 Performance:** Public discovery and common marketplace actions should remain responsive at expected launch scale; background notifications must not block them.
 - **NFR-006 Maintainability:** Separate marketplace rules, persistence, external providers, and presentation. Keep provider integrations replaceable behind explicit boundaries.
-- **NFR-007 Operations:** Monitor failed payment callbacks, notification jobs, verification callbacks, and support-review deadlines; provide retry or escalation paths.
+- **NFR-007 Operations:** Monitor failed payment callbacks, notification jobs and support-review deadlines; provide retry or escalation paths.
 - **NFR-008 Compliance readiness:** Complete qualified review of privacy, consumer, payment, tax, and safety obligations before production launch.
 
 ## 8. Core domain records
 
-The production data model is expected to represent at least users/profiles, verification state/reference, tasks, categories, bids/requests, task conversations/messages, assignments, payment attempts, payment/payout/refund records, reviews, notifications, reports, disputes/cancellation requests, and Admin actions. Exact tables and storage products are architecture decisions, not product requirements.
+The production data model is expected to represent at least users/profiles, tasks, categories, bids/requests, task conversations/messages, assignments, payment attempts, payment/payout/refund records, reviews, notifications, reports, disputes/cancellation requests, and Admin actions. Exact tables and storage products are architecture decisions, not product requirements.
 
-The model must preserve task and payment history, exact-address access rules, application invalidation on material edits, the payment retry hold, verification gating, and review visibility timing.
+The model must preserve task and payment history, exact-address access rules, application invalidation on material edits, the payment retry hold and review visibility timing.
 
 ## 9. Acceptance scenarios
 
 1. A guest can browse tasks, but must sign in and complete basic profile gates before posting or applying.
-2. A pending Tasker can apply, the Poster sees the application as pending verification, and cannot select that Tasker.
-3. A Tasker submits one valid ID image with consent; an Admin can review it and approve or reject it; the image is deleted after the decision.
-4. A verified Tasker can apply; the Poster manually selects one person. Payment success activates the assignment; a payment failure keeps the selected pair on hold for up to 24 hours.
-5. If payment hold expires, the task reopens and other pending applications remain. A material edit clears applications and notifies their authors.
-6. The exact local address is hidden before successful payment/active assignment and visible to the assigned Tasker afterward.
-7. Either party may request cancellation after hire; work and payout pause while Admin reviews. Admin records an evidence-based outcome within the target window.
-8. Completion evidence differs by fulfillment: note for local, deliverable for remote. Poster can confirm; either party can dispute before release; no response leads to reminder at 24 hours and auto-release at 48 hours if undisputed.
-9. Reviews unlock after confirmation or auto-release and remain hidden until both submit or the 14-day window expires.
-10. A published task is cancelled and retained; only an unpublished draft is deleted.
-11. Admin v1 can review ID submissions, appeals, reports, disputes, and basic user/task records, with auditable decisions.
+2. A Tasker can apply; the Poster manually selects one person. Payment success activates the assignment; a payment failure keeps the selected pair on hold for up to 24 hours.
+3. If payment hold expires, the task reopens and other pending applications remain. A material edit clears applications and notifies their authors.
+4. The exact local address is hidden before successful payment/active assignment and visible to the assigned Tasker afterward.
+5. Either party may request cancellation after hire; work and payout pause while Admin reviews. Admin records an evidence-based outcome within the target window.
+6. Completion evidence differs by fulfillment: note for local, deliverable for remote. Poster can confirm; either party can dispute before release; no response leads to reminder at 24 hours and auto-release at 48 hours if undisputed.
+7. Reviews unlock after confirmation or auto-release and remain hidden until both submit or the 14-day window expires.
+8. A published task is cancelled and retained; only an unpublished draft is deleted.
+9. Admin v1 can review reports, disputes, cancellations, and basic user/task records, with auditable decisions.
 
 ## 10. Current prototype boundary
 
-The app supports Admin review of private Tasker ID submissions when authenticated Cloudinary storage is configured. This implementation still requires qualified privacy review and production verification of retention and access controls. Firebase Authentication is configured for Production, but the Firebase-auth application build still needs deployment and live-flow verification. Production payment/payout readiness and notification delivery remain environment-dependent; verify those behaviors against the production scenarios above.
+Firebase Authentication is configured for Production, but the Firebase-auth application build still needs deployment and live-flow verification. Production payment/payout readiness and notification delivery remain environment-dependent; verify those behaviors against the production scenarios above.

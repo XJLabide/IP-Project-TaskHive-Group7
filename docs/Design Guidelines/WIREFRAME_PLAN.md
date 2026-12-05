@@ -34,7 +34,7 @@ Create these Figma pages:
 - Login page
 - Forgot password page
 - Profile setup page
-- Profile verification page
+- Profile and email confirmation page
 
 ### 3. User Dashboard
 - Main dashboard
@@ -94,14 +94,13 @@ Create these Figma pages:
 - Reports queue
 - Dispute detail/resolution
 - Basic user/task oversight
-- Verification exception queue
 
 ## Priority Screens for Tomorrow
 If time is limited, finish these first:
 
 1. Landing page
 2. Sign up/login
-3. Profile setup and verification
+3. Profile setup and email confirmation
 4. Main dashboard
 5. Create task
 6. Browse/search tasks
@@ -144,7 +143,6 @@ Every wireframe screen should show:
 - Match Figma screen names to the names in this document.
 - Keep admin as a global platform admin.
 - Keep payment as: Poster pays at hire; provider-managed payout follows completion confirmation or undisputed 48-hour auto-release. PayMongo is only the first provider to evaluate, not a selection.
-- Show pending-verification applications as visible but not approvable.
 - Keep the exact local service address hidden until payment succeeds and the assignment activates.
 - Include the 24-hour payment retry hold, cancellation/dispute support review, and two-way review publication window.
 - Defer advanced analytics and category management from Admin v1.

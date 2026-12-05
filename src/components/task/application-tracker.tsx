@@ -134,13 +134,6 @@ function DemoApplicationTracker() {
                         </p>
                       ) : null}
 
-                      {application.verification !== "verified" ? (
-                        <p className="rounded-lg bg-[#FFD50D]/15 px-3 py-2 text-xs leading-5 text-zinc-700 dark:bg-[#FFC800]/10 dark:text-zinc-300">
-                          The Poster can see this application, but cannot select you until your
-                          identity verification is complete.
-                        </p>
-                      ) : null}
-
                       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800">
                         <span className="text-xs text-zinc-400">
                           {application.status === "withdrawn"
@@ -219,7 +212,6 @@ function PersistentApplicationTracker() {
               <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex flex-wrap items-center gap-2"><Link className="font-bold hover:text-[#D19300] dark:hover:text-[#FFD50D]" href={`/tasks/${application.taskId}`}>{application.taskTitle}</Link><Badge className={applicationStatusClass(application.status)}>{applicationStatusLabel(application.status)}</Badge></div><p className="text-sm font-bold">{application.amountCents !== null ? `PHP ${(application.amountCents / 100).toFixed(2)}` : "No price"}</p></div>
               <p className="text-sm text-zinc-500 dark:text-zinc-400">{application.kind === "bid" ? "Bid" : "Fixed-price request"} · sent {application.createdAt ? formatChatTime(String(application.createdAt)) : "just now"}</p>
               {application.message ? <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">{application.message}</p> : null}
-              {application.verification !== "verified" ? <p className="rounded-lg bg-[#FFD50D]/15 px-3 py-2 text-xs leading-5 text-zinc-700 dark:bg-[#FFC800]/10 dark:text-zinc-300">The Poster can see this application, but cannot select you until your identity verification is complete.</p> : null}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 dark:border-zinc-800"><span className="text-xs text-zinc-400">{application.status === "withdrawn" ? "Withdrawn applications are kept for history." : "The Poster selects one Tasker manually."}</span><div className="flex gap-2">{withdrawable ? <Button onClick={() => void withdraw(application.id)} size="sm" type="button" variant="outline">Withdraw</Button> : null}<Button asChild size="sm" variant="ghost"><Link href={`/tasks/${application.taskId}`}>View task</Link></Button></div></div>
             </CardContent></Card>;
           })}</div>

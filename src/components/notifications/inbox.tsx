@@ -12,7 +12,6 @@ import {
   LifeBuoy,
   MessageSquare,
   RotateCw,
-  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,9 +48,6 @@ function notificationKind(type: string): NotificationKind {
   if (type.startsWith("completion.")) return { label: "Completion", Icon: CircleCheck };
   if (type.startsWith("support.") || type.startsWith("report.")) {
     return { label: "Support", Icon: LifeBuoy };
-  }
-  if (type.startsWith("verification.")) {
-    return { label: "Verification", Icon: ShieldCheck };
   }
   if (type.startsWith("task.")) return { label: "Task", Icon: FileText };
   return { label: "Update", Icon: Bell };

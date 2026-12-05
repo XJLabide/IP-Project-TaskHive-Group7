@@ -6,10 +6,7 @@ import { previewKinds, type PreviewKind } from "@/lib/viewer/demo";
 const labels: Record<PreviewKind, string> = {
   guest: "Guest visitor",
   incomplete: "Signed in, profile incomplete",
-  pending: "Tasker, verification pending",
-  rejected: "Tasker, rejected (appeal open)",
-  appealed: "Tasker, appeal under review",
-  verified: "Verified Tasker",
+  participant: "Marketplace participant",
   admin: "Admin",
 };
 

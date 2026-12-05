@@ -1,7 +1,6 @@
 "use client";
 
 import { useMemo, useSyncExternalStore } from "react";
-import type { TaskerVerificationStatus } from "@/lib/domain/access";
 import {
   applicationsForTask,
   invalidateApplications,
@@ -50,7 +49,6 @@ type MarketplaceStore = {
   submit: (input: {
     task: TaskSummary;
     tasker: string;
-    verification: TaskerVerificationStatus;
     values: ApplicationFormValues;
   }) => ApplicationResult;
   withdraw: (task: TaskSummary, tasker: string, id: string) => WithdrawResult;
@@ -190,14 +188,12 @@ function getServerAssignments(): DemoAssignment[] {
 function submit(input: {
   task: TaskSummary;
   tasker: string;
-  verification: TaskerVerificationStatus;
   values: ApplicationFormValues;
 }): ApplicationResult {
   const result = submitApplication({
     applications: applicationsSnapshot,
     task: input.task,
     tasker: input.tasker,
-    verification: input.verification,
     values: input.values,
     id: `application_${crypto.randomUUID()}`,
   });

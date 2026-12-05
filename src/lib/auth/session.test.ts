@@ -15,7 +15,7 @@ beforeEach(() => {
   log = vi.spyOn(console, "warn").mockImplementation(() => {});
   setup.mockReturnValue({ verifySessionCookie: verify });
   verify.mockResolvedValue({ uid: "private-uid", email: "private@example.invalid", email_verified: true });
-  read.mockResolvedValue({ id: "private-user-id", name: "Private Name", email: "private@example.invalid", emailVerified: true, image: null, isAdmin: false, ageAttestedAt: new Date(0), taskerVerification: null });
+  read.mockResolvedValue({ id: "private-user-id", name: "Private Name", email: "private@example.invalid", emailVerified: true, image: null, isAdmin: false, ageAttestedAt: new Date(0) });
 });
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs(); });
 

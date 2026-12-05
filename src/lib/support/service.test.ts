@@ -46,7 +46,6 @@ const { prismaMock, txMock, notifyUserMock } = vi.hoisted(() => {
       updateMany: vi.fn(),
       count: vi.fn(),
     },
-    taskerVerification: { findMany: vi.fn() },
     adminAction: { create: vi.fn(), findMany: vi.fn() },
     $transaction: vi.fn(),
   };

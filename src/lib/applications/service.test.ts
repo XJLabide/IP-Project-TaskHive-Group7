@@ -30,7 +30,7 @@ import {
   withdrawApplication,
 } from "./service";
 
-const pendingActor = { id: "tasker_1", verification: "pending" as const };
+const taskerActor = { id: "tasker_1" };
 
 const openBiddingTask = {
   id: "task_1",
@@ -77,7 +77,7 @@ beforeEach(() => {
 
 describe("creating applications", () => {
   it("creates a bid and notifies the Poster", async () => {
-    const result = await createBid(pendingActor, "task_1", {
+    const result = await createBid(taskerActor, "task_1", {
       amountCents: 45000,
       message: "I can deliver before 5 PM.",
       estimatedTime: "1 hour",
@@ -89,7 +89,6 @@ describe("creating applications", () => {
         id: "bid_1",
         kind: "bid",
         status: "submitted",
-        verification: "pending",
       },
     });
     expect(prismaMock.bid.create).toHaveBeenCalledWith(
@@ -114,7 +113,7 @@ describe("creating applications", () => {
   it("creates a fixed-price request", async () => {
     prismaMock.task.findUnique.mockResolvedValue(openFixedTask);
 
-    const result = await createRequest(pendingActor, "task_fixed", {
+    const result = await createRequest(taskerActor, "task_fixed", {
       message: "Available tomorrow.",
     });
 
@@ -126,7 +125,7 @@ describe("creating applications", () => {
   it("rejects the wrong application type for the hiring mode", async () => {
     prismaMock.task.findUnique.mockResolvedValue(openFixedTask);
 
-    const result = await createBid(pendingActor, "task_fixed", {
+    const result = await createBid(taskerActor, "task_fixed", {
       amountCents: 45000,
       message: "I can deliver before 5 PM.",
     });
@@ -138,7 +137,7 @@ describe("creating applications", () => {
   it("refuses a duplicate live application", async () => {
     prismaMock.bid.findUnique.mockResolvedValue({ status: "SUBMITTED" });
 
-    const result = await createBid(pendingActor, "task_1", {
+    const result = await createBid(taskerActor, "task_1", {
       amountCents: 45000,
       message: "I can deliver before 5 PM.",
     });
@@ -151,7 +150,7 @@ describe("creating applications", () => {
     prismaMock.bid.findUnique.mockResolvedValue({ id: "bid_1", status: "WITHDRAWN" });
     prismaMock.bid.updateMany.mockResolvedValue({ count: 1 });
 
-    const result = await createBid(pendingActor, "task_1", {
+    const result = await createBid(taskerActor, "task_1", {
       amountCents: 50000,
       message: "Still available.",
     });
@@ -166,26 +165,21 @@ describe("creating applications", () => {
     expect(prismaMock.bid.create).not.toHaveBeenCalled();
   });
 
-  it("refuses own tasks, closed tasks, and rejected Taskers", async () => {
-    const own = await createBid({ ...pendingActor, id: "poster_1" }, "task_1", {
+  it("refuses own tasks and closed tasks", async () => {
+    const own = await createBid({ ...taskerActor, id: "poster_1" }, "task_1", {
       amountCents: 45000,
       message: "I can deliver before 5 PM.",
     });
     expect(own).toMatchObject({ ok: false, code: "own_task" });
 
     prismaMock.task.findUnique.mockResolvedValue({ ...openBiddingTask, status: "DRAFT" });
-    const closed = await createBid(pendingActor, "task_1", {
+    const closed = await createBid(taskerActor, "task_1", {
       amountCents: 45000,
       message: "I can deliver before 5 PM.",
     });
     expect(closed).toMatchObject({ ok: false, code: "task_not_open" });
 
     prismaMock.task.findUnique.mockResolvedValue(openBiddingTask);
-    const rejected = await createBid({ ...pendingActor, verification: "rejected" }, "task_1", {
-      amountCents: 45000,
-      message: "I can deliver before 5 PM.",
-    });
-    expect(rejected).toMatchObject({ ok: false, code: "verification_rejected" });
   });
 });
 
@@ -275,12 +269,12 @@ describe("withdrawing applications", () => {
 });
 
 describe("listing applications for a Poster", () => {
-  it("returns every applicant with pending verification marked unapprovable", async () => {
+  it("returns every submitted applicant as approvable", async () => {
     prismaMock.bid.findMany.mockResolvedValue([
       {
         ...bidRow,
         task: openBiddingTask,
-        tasker: { name: "Ana Reyes", taskerVerification: { status: "PENDING" } },
+        tasker: { name: "Ana Reyes" },
       },
     ]);
 
@@ -290,9 +284,8 @@ describe("listing applications for a Poster", () => {
     if (!result.ok) return;
     expect(result.applications[0]).toMatchObject({
       taskerName: "Ana Reyes",
-      verification: "pending",
-      approvable: false,
-      blockedReason: expect.stringMatching(/verification/i),
+      approvable: true,
+      blockedReason: null,
     });
   });
 
@@ -301,7 +294,7 @@ describe("listing applications for a Poster", () => {
       {
         ...bidRow,
         task: openBiddingTask,
-        tasker: { name: "Ana Reyes", taskerVerification: { status: "VERIFIED" } },
+        tasker: { name: "Ana Reyes" },
       },
     ]);
 
@@ -322,7 +315,7 @@ describe("tasker application tracking", () => {
       {
         ...bidRow,
         task: openBiddingTask,
-        tasker: { name: "Ana Reyes", taskerVerification: { status: "VERIFIED" } },
+        tasker: { name: "Ana Reyes" },
       },
     ]);
 

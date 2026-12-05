@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { StatusChip } from "@/components/dashboard/status-chip";
-import { verificationLabel } from "@/lib/applications/ui";
 import { formatChatTime } from "@/lib/chat/demo";
 import type {
   DashboardAction,
@@ -14,7 +13,6 @@ import {
   formatHoldDue,
   formatMoney,
   taskStatusTone,
-  verificationTone,
 } from "@/lib/dashboard/ui";
 import { taskStatusLabel } from "@/lib/tasks/ui";
 
@@ -199,9 +197,6 @@ export function ReviewQueue({ rows }: { rows: DashboardApplication[] }) {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <StatusChip tone={verificationTone(row.verification)}>
-                  {verificationLabel(row.verification)}
-                </StatusChip>
                 <Button asChild variant="outline">
                   <Link
                     aria-label={`Review ${row.tasker}'s application for ${row.taskTitle}`}

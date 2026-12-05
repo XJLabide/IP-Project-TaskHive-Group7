@@ -24,7 +24,7 @@ function count(key) { requests.getStore().counts[key]++; }
 let revoked = false;
 let databaseFailed = false;
 let updateFailed = false;
-let user = { id: 'user_1', firebaseUid: 'uid_1', email: 'member@example.test', name: 'Member', image: null, emailVerified: true, isAdmin: false, ageAttestedAt: new Date(0), taskerVerification: { status: 'VERIFIED', appealCount: 0 } };
+let user = { id: 'user_1', firebaseUid: 'uid_1', email: 'member@example.test', name: 'Member', image: null, emailVerified: true, isAdmin: false, ageAttestedAt: new Date(0) };
 const verificationChecks = [];
 const mocks = {
   'server-only': {},
@@ -100,7 +100,7 @@ async function render(cookie = 'valid', includeSession = false) {
   const second = await render();
   const mixed = await render('valid', true);
   const concurrent = await Promise.all([render(), render('user_2')]);
-  user = { ...user, isAdmin: true, ageAttestedAt: null, taskerVerification: { status: 'REJECTED', appealCount: 1 } };
+  user = { ...user, isAdmin: true, ageAttestedAt: null };
   const changed = await render();
   user.isAdmin = false;
   const demoted = await render();
@@ -114,7 +114,7 @@ async function render(cookie = 'valid', includeSession = false) {
   databaseFailed = false;
   user = null;
   const missing = await render();
-  user = { id: 'user_1', firebaseUid: 'uid_1', email: 'old@example.test', name: 'Member', image: null, emailVerified: false, isAdmin: false, ageAttestedAt: null, taskerVerification: null };
+  user = { id: 'user_1', firebaseUid: 'uid_1', email: 'old@example.test', name: 'Member', image: null, emailVerified: false, isAdmin: false, ageAttestedAt: null };
   const synchronized = await render('valid', true);
   user.emailVerified = false;
   updateFailed = true;

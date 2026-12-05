@@ -9,7 +9,6 @@ import {
 import { isUniqueViolation } from "@/lib/db/errors";
 import { canApprove } from "@/lib/applications/rules";
 import { toDomainApplicationStatus } from "@/lib/applications/mapping";
-import { toDomainStatus as toDomainVerification } from "@/lib/verification/mapping";
 import { toDomainHiring, toDomainTaskStatus } from "@/lib/tasks/mapping";
 import { holdExpiresAt, isHoldExpired } from "./hold";
 import { platformFeeCents } from "./fee";
@@ -127,7 +126,6 @@ export async function selectTasker(input: {
       select: {
         id: true,
         status: true,
-        tasker: { select: { taskerVerification: { select: { status: true } } } },
       },
     }),
     prisma.taskRequest.findUnique({
@@ -135,7 +133,6 @@ export async function selectTasker(input: {
       select: {
         id: true,
         status: true,
-        tasker: { select: { taskerVerification: { select: { status: true } } } },
       },
     }),
   ]);
@@ -147,13 +144,9 @@ export async function selectTasker(input: {
     return failure("application_not_found", "This Tasker has not applied to the task.");
   }
 
-  const verification = toDomainVerification[
-    application.tasker?.taskerVerification?.status ?? "NOT_STARTED"
-  ];
   const decision = canApprove({
     applicationStatus: toDomainApplicationStatus[application.status],
     taskStatus: toDomainTaskStatus[task.status],
-    verification,
   });
 
   if (!decision.allowed) return failure("not_eligible", decision.reason);

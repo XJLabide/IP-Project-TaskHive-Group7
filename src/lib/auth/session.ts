@@ -74,7 +74,6 @@ async function resolveDomainUser(decoded: DecodedIdToken, diagnostics: AuthDiagn
       return {
         id: `user_${decoded.uid}`,
         ageAttestedAt: new Date(0),
-        taskerVerification: { status: "VERIFIED" as const, appealCount: 0 },
         email,
         name,
         image: null,

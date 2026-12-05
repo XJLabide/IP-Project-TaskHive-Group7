@@ -1,10 +1,10 @@
-export const adminSections = ["reports", "disputes", "cancellations", "verificationAppeals", "recentTasks", "recentUsers", "recentDecisions"] as const;
+export const adminSections = ["reports", "disputes", "cancellations", "recentTasks", "recentUsers", "recentDecisions"] as const;
 export type AdminSection = typeof adminSections[number];
 export const ADMIN_PAGE_SIZE = 10;
 export const MAX_ADMIN_PAGE = 2_147_483_647;
 export const adminSectionLabels: Record<AdminSection, string> = {
   reports: "Reports", disputes: "Completion disputes", cancellations: "Cancellation requests",
-  verificationAppeals: "Verification appeals", recentTasks: "Recent tasks", recentUsers: "Users", recentDecisions: "Recent decisions",
+recentTasks: "Recent tasks", recentUsers: "Users", recentDecisions: "Recent decisions",
 };
 
 export function adminPage(value: unknown): number {
