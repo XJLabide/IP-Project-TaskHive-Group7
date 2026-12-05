@@ -14,9 +14,9 @@ import { requestData } from "@/lib/marketplace/http";
 import type { ChatMessageView, ChatSummary } from "@/lib/chat/service";
 import { shouldUseMarketplacePreview } from "@/lib/marketplace/preview";
 
-export function TaskChat({ task }: { task: TaskSummary }) {
+export function TaskChat({ task, isOwner }: { task: TaskSummary; isOwner?: boolean }) {
   const { isPreview } = useViewer();
-  return shouldUseMarketplacePreview(isPreview) ? <DemoTaskChat task={task} /> : <PersistentTaskChat key={task.id} task={task} />;
+  return shouldUseMarketplacePreview(isPreview) ? <DemoTaskChat task={task} /> : <PersistentTaskChat key={task.id} isOwner={isOwner} task={task} />;
 }
 
 function DemoTaskChat({ task }: { task: TaskSummary }) {
@@ -259,7 +259,7 @@ function DemoTaskChat({ task }: { task: TaskSummary }) {
   );
 }
 
-function PersistentTaskChat({ task }: { task: TaskSummary }) {
+function PersistentTaskChat({ task, isOwner: ownerHint }: { task: TaskSummary; isOwner?: boolean }) {
   const { viewer } = useViewer();
   const [threads, setThreads] = useState<ChatSummary[]>([]);
   const [messages, setMessages] = useState<ChatMessageView[]>([]);
@@ -273,7 +273,7 @@ function PersistentTaskChat({ task }: { task: TaskSummary }) {
   const [canPost, setCanPost] = useState(task.status === "open");
   const [sending, setSending] = useState(false);
   const [reported, setReported] = useState<Set<string>>(() => new Set());
-  const [isOwner, setIsOwner] = useState(false);
+  const [isOwner, setIsOwner] = useState(ownerHint ?? false);
   const taskThreads = threads.filter((thread) => thread.taskId === task.id);
   const selected = taskThreads.find((thread) => thread.id === activeId) ?? taskThreads[0] ?? null;
   const loadingMessages = Boolean(selected && loadedThreadId !== selected.id);
@@ -281,13 +281,18 @@ function PersistentTaskChat({ task }: { task: TaskSummary }) {
   useEffect(() => {
     if (!viewer.signedIn) return;
     const controller = new AbortController();
+    // The task detail already knows the viewer's role, so only fall back to the
+    // application lookup when this panel is mounted without that hint.
+    const roleRequest = ownerHint === undefined
+      ? requestData<{ role: "poster" | "tasker" }>(`/api/tasks/${encodeURIComponent(task.id)}/bids`, { signal: controller.signal })
+      : Promise.resolve(null);
     void Promise.all([
       requestData<ChatSummary[]>("/api/chats", { signal: controller.signal }),
-      requestData<{ role: "poster" | "tasker" }>(`/api/tasks/${encodeURIComponent(task.id)}/bids`, { signal: controller.signal }),
+      roleRequest,
     ])
       .then(([chats, taskApplications]) => {
         setThreads(chats);
-        setIsOwner(taskApplications.role === "poster");
+        if (taskApplications) setIsOwner(taskApplications.role === "poster");
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) setLoadError(error instanceof Error ? error.message : "Could not load conversations.");
@@ -296,7 +301,7 @@ function PersistentTaskChat({ task }: { task: TaskSummary }) {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [task.id, viewer.signedIn, retryCount]);
+  }, [task.id, viewer.signedIn, retryCount, ownerHint]);
 
   useEffect(() => {
     if (!selected || !viewer.signedIn) {

@@ -167,7 +167,7 @@ export function PersistentTaskDetail() {
       </section>
 
       {isOwner && (isOpen || detail.taskStatus === "pending_payment" || hasAssignment || detail.taskStatus === "cancelled") ? <section className="mt-6 max-w-3xl"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">{detail.taskStatus === "cancelled" ? "Retained applications" : "Applications"}</p><h2 className="mt-1 text-xl font-bold">{detail.taskStatus === "cancelled" ? "Kept for history" : "Compare applicants"}</h2><TaskApplications readOnly={!isOpen} task={task} /></section> : null}
-      {!isDraft ? <section className="mt-6 max-w-3xl"><TaskChat task={task} /></section> : null}
+      {!isDraft ? <section className="mt-6 max-w-3xl"><TaskChat isOwner={isOwner} task={task} /></section> : null}
     </Shell>
   );
 }

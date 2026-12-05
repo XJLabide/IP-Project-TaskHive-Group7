@@ -28,6 +28,9 @@ export async function loadActorById(userId: string): Promise<MarketplaceActor | 
 }
 
 /** Resolves the signed-in actor for a request, or null for a guest. */
-export async function loadActorFromHeaders(headers: Headers): Promise<MarketplaceActor | null> {
-  return (await getAuthContext(headers))?.actor ?? null;
+export async function loadActorFromHeaders(
+  headers: Headers,
+  options: { checkRevoked?: boolean } = {},
+): Promise<MarketplaceActor | null> {
+  return (await getAuthContext(headers, options))?.actor ?? null;
 }

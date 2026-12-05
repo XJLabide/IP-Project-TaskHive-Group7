@@ -11,7 +11,9 @@ export async function GET(
   try {
     const profile = await getPublicProfile(id);
     if (!profile) return problem("Profile not found", 404);
-    return ok(profile, { headers: { "Cache-Control": "no-store" } });
+    return ok(profile, {
+      headers: { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=300" },
+    });
   } catch {
     return problem("Profile information is temporarily unavailable.", 503);
   }

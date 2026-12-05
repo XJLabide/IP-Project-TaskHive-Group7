@@ -85,18 +85,20 @@ async function resolveDomainUser(decoded: DecodedIdToken, diagnostics: AuthDiagn
   }
 }
 
+type AuthReadOptions = { checkRevoked?: boolean };
+
 type AuthContext = { session: AuthSession; actor: MarketplaceActor };
 
 // React.cache is scoped to a Server Component render, never shared between
 // requests. The cookie and shared request ID let different Headers wrappers share
 // verification. Outside a render (e.g. Route Handlers), React does not memoize.
-const resolveAuthContext = cache(async (rawCookie: string, requestId: string): Promise<AuthContext | null> => {
+const resolveAuthContext = cache(async (rawCookie: string, requestId: string, checkRevoked: boolean): Promise<AuthContext | null> => {
   const diagnostics = createAuthDiagnostics(requestId, "resolve_session");
   let outcome: "authenticated" | "denied" = "denied";
   try {
     const sessionCookie = await diagnostics.measure("session_cookie_decode", () => decodeURIComponent(rawCookie));
     const auth = await diagnostics.measure("firebase_setup", getFirebaseAdminAuth);
-    const decoded = await diagnostics.measure("firebase_verify_session", () => auth.verifySessionCookie(sessionCookie, true));
+    const decoded = await diagnostics.measure("firebase_verify_session", () => auth.verifySessionCookie(sessionCookie, checkRevoked));
     const user = await resolveDomainUser(decoded, diagnostics);
     if (!user) return null;
 
@@ -124,14 +126,20 @@ const resolveAuthContext = cache(async (rawCookie: string, requestId: string): P
   }
 });
 
-/** One verified account snapshot for both identity and authorization readers. */
-export async function getAuthContext(headers: Headers): Promise<AuthContext | null> {
+/**
+ * One verified account snapshot for both identity and authorization readers.
+ * Revocation checking is on by default; public reads can opt out to skip a
+ * Firebase round-trip when the actor only personalizes visible data.
+ */
+export async function getAuthContext(headers: Headers, options: AuthReadOptions = {}): Promise<AuthContext | null> {
   const sessionCookie = readCookie(headers, FIREBASE_SESSION_COOKIE);
-  return sessionCookie ? resolveAuthContext(sessionCookie, authRequestId(headers)) : null;
+  return sessionCookie
+    ? resolveAuthContext(sessionCookie, authRequestId(headers), options.checkRevoked ?? true)
+    : null;
 }
 
-export async function getAuthSession(headers: Headers): Promise<AuthSession | null> {
-  return (await getAuthContext(headers))?.session ?? null;
+export async function getAuthSession(headers: Headers, options: AuthReadOptions = {}): Promise<AuthSession | null> {
+  return (await getAuthContext(headers, options))?.session ?? null;
 }
 
 export async function createDomainUser(decoded: DecodedIdToken, diagnostics?: AuthDiagnostics) {

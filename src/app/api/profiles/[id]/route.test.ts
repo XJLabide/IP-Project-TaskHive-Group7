@@ -9,11 +9,11 @@ import { GET } from "./route";
 const request = () => GET(new Request("https://example.test/api/profiles/member_1"), { params: Promise.resolve({ id: "member_1" }) });
 beforeEach(() => vi.clearAllMocks());
 describe("public profile API", () => {
-  it("returns the stored profile for the requested ID without caching", async () => {
+  it("returns the stored profile for the requested ID with a short public cache", async () => {
     getProfile.mockResolvedValue({ id: "member_1", name: "Actual member", taskerRating: null });
     const response = await request();
     expect(await response.json()).toEqual({ data: { id: "member_1", name: "Actual member", taskerRating: null } });
-    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("cache-control")).toBe("public, s-maxage=60, stale-while-revalidate=300");
     expect(getProfile).toHaveBeenCalledWith("member_1");
   });
   it("returns 404 for missing or unavailable accounts", async () => {

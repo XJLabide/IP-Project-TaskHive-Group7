@@ -16,7 +16,9 @@ export function runtimeDatabaseUrl(value: string | undefined, onVercel: boolean)
   url.port = "6543";
   url.searchParams.set("pgbouncer", "true");
   if (!url.searchParams.has("connection_limit")) {
-    url.searchParams.set("connection_limit", "2");
+    // Supavisor transaction mode: one backend connection per function instance
+    // avoids connection churn and pool exhaustion under serverless bursts.
+    url.searchParams.set("connection_limit", "1");
   }
   return url.toString();
 }
