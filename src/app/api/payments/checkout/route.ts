@@ -78,6 +78,12 @@ export async function POST(request: Request) {
     return problem("Checkout is unavailable outside a configured Maya sandbox.", 503);
   }
 
+  const refreshed = await refreshMayaSandboxPaymentStatus({
+    posterId: authResult.session.user.id,
+    taskId,
+  });
+  if (refreshed && !refreshed.ok) return paymentFailureResponse(refreshed);
+
   const result = await startCheckout({
     posterId: authResult.session.user.id,
     taskId,

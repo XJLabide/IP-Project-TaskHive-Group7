@@ -86,7 +86,7 @@ function TaskCheckout({ taskId, paymentReturn }: { taskId: string; paymentReturn
                 Payment details are entered on the provider’s checkout page. Your assignment activates after payment is confirmed.
               </p>
             </div>
-            {paymentReturn === "cancelled" ? <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">Checkout was cancelled. No payment was confirmed.</p> : null}
+            {paymentReturn === "cancelled" ? <p role="status" className="text-sm text-zinc-600 dark:text-zinc-400">The payment was cancelled or didn’t go through. No payment was confirmed; you can retry below.</p> : null}
             {paymentReturn === "success" ? <PaymentStatus taskId={taskId} /> : null}
             {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p> : null}
             {paymentReturn === "success" ? (
@@ -97,7 +97,9 @@ function TaskCheckout({ taskId, paymentReturn }: { taskId: string; paymentReturn
               </Button>
             ) : (
               <Button className="w-fit" disabled={!taskId || pending} onClick={() => void startCheckout()} type="button">
-                {pending ? "Preparing checkout…" : "Continue to payment"}
+                {pending
+                  ? paymentReturn === "cancelled" ? "Checking payment status…" : "Preparing checkout…"
+                  : paymentReturn === "cancelled" ? "Retry payment" : "Continue to payment"}
               </Button>
             )}
           </CardContent>

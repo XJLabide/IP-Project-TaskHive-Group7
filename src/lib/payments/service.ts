@@ -758,7 +758,7 @@ async function applyProviderEvent(event: ProviderEvent, providerName: string, no
         });
       } else if (attempt && event.type === "failed") {
         await tx.paymentAttempt.updateMany({
-          where: { id: attempt.id, status: { in: ["CREATING", "CHECKOUT_STARTED"] } },
+          where: { id: attempt.id, status: { in: ["CREATING", "CHECKOUT_STARTED", "RECONCILIATION_REQUIRED"] } },
           data: { status: "FAILED" },
         });
       } else if (attempt && result === "refunded") {
@@ -787,7 +787,7 @@ async function applyProviderEvent(event: ProviderEvent, providerName: string, no
 
 /** Reconciles a sandbox Maya payment from its authenticated status endpoint. */
 export async function refreshMayaSandboxPaymentStatus(input: { posterId: string; taskId: string; now?: Date }): Promise<ProviderEventResult | null> {
-  if (process.env.MAYA_MODE !== "sandbox" || process.env.PAYMENT_PROVIDER !== "maya" || process.env.VERCEL_ENV === "production" || (process.env.NODE_ENV === "production" && !process.env.VERCEL_ENV)) return null;
+  if (process.env.MAYA_MODE !== "sandbox" || process.env.PAYMENT_PROVIDER !== "maya") return null;
   const payment = await prisma.payment.findFirst({
     where: { taskId: input.taskId, posterId: input.posterId, provider: "maya", status: { in: ["CHECKOUT_STARTED", "UNPAID"] } },
     select: { providerCheckoutId: true },
@@ -795,8 +795,15 @@ export async function refreshMayaSandboxPaymentStatus(input: { posterId: string;
   if (!payment?.providerCheckoutId) return null;
   const provider = selectPaymentProvider();
   if (provider.name !== "maya" || !provider.getPaymentStatus) return null;
-  const event = await provider.getPaymentStatus(payment.providerCheckoutId);
-  if (!event) return null;
+  let event: ProviderEvent | null;
+  try {
+    event = await provider.getPaymentStatus(payment.providerCheckoutId);
+  } catch {
+    return failure("provider_error", "We couldn’t verify the previous Maya checkout. Please try again shortly.");
+  }
+  if (!event) {
+    return failure("provider_error", "We couldn’t verify the previous Maya checkout. Please try again shortly.");
+  }
   return applyProviderEvent(event, provider.name, input.now ?? new Date());
 }
 
