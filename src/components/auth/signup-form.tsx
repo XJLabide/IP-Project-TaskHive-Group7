@@ -52,10 +52,11 @@ export function SignupForm() {
 
     let created = false;
     try {
+      const name = form.name.trim();
       const auth = getFirebaseClientAuth();
       const credential = await createUserWithEmailAndPassword(auth, form.email.trim(), form.password);
       created = true;
-      await updateProfile(credential.user, { displayName: form.name.trim() });
+      await updateProfile(credential.user, { displayName: name });
       await establishServerSession(credential.user);
       setServerSessionReady(true);
 
@@ -63,6 +64,7 @@ export function SignupForm() {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
+          name,
           ageAttested: true,
           ...(form.phone.trim() ? { phone: form.phone.trim() } : {}),
         }),

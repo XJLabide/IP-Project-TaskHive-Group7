@@ -179,7 +179,7 @@ export function TaskMap({ tasks }: { tasks: TaskSummary[] }) {
       <CardContent className="p-3 sm:p-4">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-2xl text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-            Pins show approximate service areas only. Exact addresses are never shown here.
+            Only local tasks appear on the map. Pins show approximate service areas and keep exact addresses private.
           </p>
           <button
             className="inline-flex h-9 shrink-0 items-center gap-2 rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-800 transition-colors hover:border-[#D19300] hover:bg-[#FFFDF7] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD50D] disabled:cursor-wait disabled:opacity-60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:border-[#FFD50D] dark:hover:bg-zinc-800"
