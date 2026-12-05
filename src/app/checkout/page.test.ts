@@ -80,7 +80,7 @@ describe("checkout failures", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, json: async () => ({ data: { status: "pending" } }) }));
     searchMock.mockReturnValue(new URLSearchParams("taskId=task_1&payment=success"));
     await act(async () => root.render(createElement(CheckoutPage)));
-    expect(container.textContent).toContain("Waiting for payment confirmation");
+    expect(container.textContent).toContain("Waiting for Maya to confirm payment");
     expect(container.textContent).not.toMatch(/payment confirmed/i);
     expect([...container.querySelectorAll("button")].some((button) => button.textContent?.includes("Continue to payment"))).toBe(false);
   });
