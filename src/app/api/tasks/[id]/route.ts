@@ -15,7 +15,9 @@ export async function GET(
   context: { params: Promise<{ id: string }> },
 ) {
   const { id } = await context.params;
-  const actor = await loadActorFromHeaders(request.headers);
+  // Public detail; the actor only unlocks the exact address for participants.
+  // Skipping the revocation check keeps this read fast; mutations still verify.
+  const actor = await loadActorFromHeaders(request.headers, { checkRevoked: false });
   if (actor?.id && process.env.PAYMENT_PROVIDER === "maya" && process.env.MAYA_MODE === "sandbox") {
     const paymentContext = await prisma.task.findUnique({
       where: { id },
@@ -34,7 +36,11 @@ export async function GET(
 
   if (!detail) return problem("Task not found", 404);
 
-  return ok(detail);
+  return ok(detail, {
+    headers: actor
+      ? { "Cache-Control": "private, no-store" }
+      : { "Cache-Control": "public, s-maxage=60, stale-while-revalidate=120" },
+  });
 }
 
 export async function PATCH(

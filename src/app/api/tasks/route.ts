@@ -20,10 +20,16 @@ export async function GET(request: Request) {
     });
   }
 
-  const actor = await loadActorFromHeaders(request.headers);
+  // Public reads skip the Firebase revocation round-trip: the actor only
+  // personalizes the saved search area and exact-address visibility here.
+  const actor = await loadActorFromHeaders(request.headers, { checkRevoked: false });
   const result = await listPublicTasks(parsed.query, actor?.id ?? null);
 
-  return ok(result);
+  return ok(result, {
+    headers: actor
+      ? { "Cache-Control": "private, no-store" }
+      : { "Cache-Control": "public, s-maxage=30, stale-while-revalidate=60" },
+  });
 }
 
 export async function POST(request: Request) {

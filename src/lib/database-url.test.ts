@@ -7,7 +7,7 @@ describe("runtimeDatabaseUrl", () => {
     const parsed = new URL(url!);
     expect(parsed.port).toBe("6543");
     expect(parsed.searchParams.get("pgbouncer")).toBe("true");
-    expect(parsed.searchParams.get("connection_limit")).toBe("2");
+    expect(parsed.searchParams.get("connection_limit")).toBe("1");
     expect(parsed.searchParams.get("schema")).toBe("public");
   });
 
