@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,21 +44,22 @@ function DemoTaskApplications({
   const { applicationsForTask, assignmentForTask, selectTasker } = useMarketplace();
   const { setStatus } = useMockTasks();
   const [feedback, setFeedback] = useState("");
+  const [selectionCandidate, setSelectionCandidate] = useState<DemoApplication | null>(null);
   const applications = applicationsForTask(task.id);
   const assignment = assignmentForTask(task.id);
   const hasSelection =
     assignment?.status === "pending_payment" || assignment?.status === "active";
 
   function handleSelect(application: DemoApplication) {
-    if (
-      !window.confirm(
-        `Select ${application.tasker}? The task and Tasker are reserved for 24 hours while the Poster completes payment. Other applications stay pending.`,
-      )
-    ) {
-      return;
-    }
+    setSelectionCandidate(application);
+  }
+
+  function confirmSelectTasker() {
+    const application = selectionCandidate;
+    if (!application) return;
 
     const result = selectTasker({ task, application });
+    setSelectionCandidate(null);
     if (!result.ok) {
       setFeedback(result.reason);
       return;
@@ -164,6 +165,13 @@ function DemoTaskApplications({
           </Card>
         );
       })}
+      <TaskerSelectionDialog
+        actionLabel="Select Tasker"
+        onCancel={() => setSelectionCandidate(null)}
+        onConfirm={confirmSelectTasker}
+        open={selectionCandidate !== null}
+        taskerName={selectionCandidate?.tasker ?? "this Tasker"}
+      />
     </div>
   );
 }
@@ -183,6 +191,7 @@ function PersistentTaskApplications({
   const [savingId, setSavingId] = useState<string | null>(null);
   const [error, setError] = useState("");
   const [reloadCount, setReloadCount] = useState(0);
+  const [selectionCandidate, setSelectionCandidate] = useState<ApplicationView | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -204,7 +213,12 @@ function PersistentTaskApplications({
   }, [task.id, reloadCount]);
 
   async function selectTasker(application: ApplicationView) {
-    if (!window.confirm(`Select ${application.taskerName ?? "this Tasker"}? The Tasker is reserved while you complete payment.`)) return;
+    setSelectionCandidate(application);
+  }
+
+  async function confirmSelectTasker() {
+    const application = selectionCandidate;
+    if (!application || savingId !== null) return;
     setSavingId(application.id);
     setError("");
     try {
@@ -212,9 +226,12 @@ function PersistentTaskApplications({
         method: "POST",
         body: JSON.stringify({ taskerId: application.taskerId }),
       });
+      setSelectionCandidate(null);
       router.push(`/checkout?taskId=${encodeURIComponent(task.id)}`);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Could not select this Tasker.");
+      setSelectionCandidate(null);
+    } finally {
       setSavingId(null);
     }
   }
@@ -254,6 +271,75 @@ function PersistentTaskApplications({
           </Card>
         );
       })}
+      <TaskerSelectionDialog
+        actionLabel="Select and continue to payment"
+        busy={savingId !== null}
+        onCancel={() => setSelectionCandidate(null)}
+        onConfirm={() => void confirmSelectTasker()}
+        open={selectionCandidate !== null}
+        taskerName={selectionCandidate?.taskerName ?? "this Tasker"}
+      />
     </div>
+  );
+}
+
+function TaskerSelectionDialog({
+  actionLabel,
+  busy = false,
+  onCancel,
+  onConfirm,
+  open,
+  taskerName,
+}: {
+  actionLabel: string;
+  busy?: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  open: boolean;
+  taskerName: string;
+}) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (open && !dialog.open) dialog.showModal();
+    else if (!open && dialog.open) dialog.close();
+  }, [open]);
+
+  return (
+    <dialog
+      aria-describedby={descriptionId}
+      aria-labelledby={titleId}
+      aria-modal="true"
+      className="fixed inset-0 m-auto w-[calc(100%-2rem)] max-w-md rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-950 shadow-2xl backdrop:bg-black/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-50"
+      onCancel={(event) => {
+        event.preventDefault();
+        if (!busy) onCancel();
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget && !busy) onCancel();
+      }}
+      ref={dialogRef}
+    >
+      <div className="grid gap-5 p-6">
+        <div className="grid gap-2">
+          <h2 className="text-lg font-semibold" id={titleId}>Select {taskerName}?</h2>
+          <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300" id={descriptionId}>
+            The Tasker will be reserved for 24 hours while you complete payment. Other applications stay pending.
+          </p>
+        </div>
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button autoFocus disabled={busy} onClick={onCancel} type="button" variant="outline">
+            Cancel
+          </Button>
+          <Button disabled={busy} onClick={onConfirm} type="button">
+            {busy ? "Starting checkout…" : actionLabel}
+          </Button>
+        </div>
+      </div>
+    </dialog>
   );
 }
