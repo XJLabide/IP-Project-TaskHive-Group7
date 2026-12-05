@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/api/response";
+import { isCoordinates } from "@/lib/tasks/location";
 
 type PhotonFeature = {
+  geometry?: { coordinates?: unknown };
   properties?: {
     name?: unknown;
     housenumber?: unknown;
@@ -80,9 +82,13 @@ export async function POST(request: Request) {
     const payload = (await response.json()) as { features?: PhotonFeature[] };
     const suggestions = (payload.features ?? [])
       .slice(0, 5)
-      .map((feature) => formatAddress(feature.properties))
-      .filter((label): label is string => Boolean(label))
-      .map((label, id) => ({ id: String(id), label }));
+      .flatMap((feature, id) => {
+        const label = formatAddress(feature.properties);
+        const point = feature.geometry?.coordinates;
+        if (!label || !Array.isArray(point)) return [];
+        const coordinates = { longitude: point[0], latitude: point[1] };
+        return isCoordinates(coordinates) ? [{ id: String(id), label, ...coordinates }] : [];
+      });
 
     return NextResponse.json({ suggestions }, { headers: { "Cache-Control": "no-store" } });
   } catch {

@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Info } from "lucide-react";
+import { ArrowRight, Info, LoaderCircle } from "lucide-react";
 import { GoogleAuthProvider, signInWithEmailAndPassword, signInWithPopup } from "firebase/auth";
 import { establishServerSession } from "@/lib/auth/client";
 import { getFirebaseClientAuth } from "@/lib/auth/firebase-client";
@@ -20,12 +20,12 @@ export function LoginForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [formError, setFormError] = useState("");
-  const [pending, setPending] = useState(false);
+  const [pendingAction, setPendingAction] = useState<"email" | "google" | null>(null);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError("");
-    setPending(true);
+    setPendingAction("email");
 
     try {
       const credential = await signInWithEmailAndPassword(getFirebaseClientAuth(), email.trim(), password);
@@ -34,13 +34,13 @@ export function LoginForm() {
       router.refresh();
     } catch (error) {
       setFormError(describeAuthError(error as { code?: string; message?: string }, "signin"));
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
   async function handleGoogleSignIn() {
     setFormError("");
-    setPending(true);
+    setPendingAction("google");
     try {
       const result = await signInWithPopup(getFirebaseClientAuth(), new GoogleAuthProvider());
       await establishServerSession(result.user);
@@ -48,12 +48,12 @@ export function LoginForm() {
       router.refresh();
     } catch (error) {
       setFormError(describeAuthError(error as { code?: string; message?: string }, "signin"));
-      setPending(false);
+      setPendingAction(null);
     }
   }
 
   return (
-    <form className="grid gap-4" method="post" onSubmit={handleSubmit}>
+    <form aria-busy={pendingAction !== null} className="grid gap-4" method="post" onSubmit={handleSubmit}>
       <label className="grid content-start gap-2 text-sm font-medium dark:text-zinc-200">
         Email address
         <input
@@ -88,9 +88,19 @@ export function LoginForm() {
         </p>
       ) : null}
 
-      <Button className="mt-2" disabled={pending} type="submit">
-        {pending ? "Signing in…" : "Sign in"} <ArrowRight className="h-4 w-4" />
+      <Button aria-busy={pendingAction === "email"} className="mt-2" disabled={pendingAction !== null} type="submit">
+        {pendingAction === "email" ? (
+          <>
+            <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+            Signing in…
+          </>
+        ) : (
+          <>Sign in <ArrowRight aria-hidden="true" className="h-4 w-4" /></>
+        )}
       </Button>
+      <span className="sr-only" role="status">
+        {pendingAction === "email" ? "Signing in…" : pendingAction === "google" ? "Signing in with Google…" : ""}
+      </span>
 
       {googleEnabled ? (
         <>
@@ -100,12 +110,18 @@ export function LoginForm() {
             <div className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
           </div>
           <Button
-            disabled={pending}
+            aria-busy={pendingAction === "google"}
+            disabled={pendingAction !== null}
             onClick={() => void handleGoogleSignIn()}
             type="button"
             variant="outline"
           >
-            Continue with Google
+            {pendingAction === "google" ? (
+              <>
+                <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin motion-reduce:animate-none" />
+                Signing in with Google…
+              </>
+            ) : "Continue with Google"}
           </Button>
         </>
       ) : null}

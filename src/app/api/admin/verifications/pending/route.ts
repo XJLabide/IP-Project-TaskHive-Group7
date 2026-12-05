@@ -25,12 +25,28 @@ export async function GET(request: Request) {
     select: {
       userId: true,
       submittedAt: true,
-      user: { select: { name: true } },
+      user: { select: {
+        name: true,
+        email: true,
+        emailVerified: true,
+        phone: true,
+        createdAt: true,
+        profile: { select: { contactNumber: true, locationLabel: true, community: true } },
+      } },
     },
   });
 
   return NextResponse.json({ data: {
-    items: items.map((item) => ({ userId: item.userId, name: item.user.name, submittedAt: item.submittedAt })),
+    items: items.map((item) => ({
+      userId: item.userId,
+      name: item.user.name,
+      email: item.user.email,
+      emailVerified: item.user.emailVerified,
+      phone: item.user.phone ?? item.user.profile?.contactNumber ?? null,
+      location: item.user.profile?.locationLabel ?? item.user.profile?.community ?? null,
+      joinedAt: item.user.createdAt,
+      submittedAt: item.submittedAt,
+    })),
     pagination: { page, pageSize, total, totalPages },
-  } });
+  } }, { headers: { "Cache-Control": "private, no-store" } });
 }
