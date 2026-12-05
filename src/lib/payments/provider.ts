@@ -554,8 +554,7 @@ export function selectPaymentProvider(
   }
   if (
     env.PAYMENT_PROVIDER === "maya" &&
-    env.MAYA_MODE === "sandbox" &&
-    (!isProductionDeployment(env) || env.MAYA_PRODUCTION_SANDBOX_ENABLED === "true")
+    env.MAYA_MODE === "sandbox"
   ) {
     return mayaProvider({
       publicApiKey: env.MAYA_PUBLIC_API_KEY || mayaSharedSandboxApiKey,

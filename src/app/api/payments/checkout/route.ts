@@ -64,7 +64,7 @@ export async function GET(request: Request) {
   return ok({ tasks, history: historyPage.items, historyNextCursor: historyPage.nextCursor });
 }
 
-/** Starts Maya sandbox checkout in Preview, or with an explicit production opt-in. */
+/** Starts Maya sandbox checkout when Maya sandbox is configured. */
 export async function POST(request: Request) {
   const authResult = await requireUser(request);
   if (authResult.response) return authResult.response;

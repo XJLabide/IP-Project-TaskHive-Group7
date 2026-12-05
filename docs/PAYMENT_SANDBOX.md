@@ -6,7 +6,16 @@ enabled. Production checkout remains disabled after those attestations.
 
 Production must use a configured provider; the unsigned fake provider is disabled in production. The checkout page is designed to send only a task ID to TaskHive before opening the provider's hosted checkout. A return from checkout is not payment confirmation: only a verified provider callback can activate an assignment.
 
-Maya sandbox checkout is enabled for local development and Vercel Preview. On a non-final production deployment, it can be enabled temporarily with `PAYMENT_PROVIDER=maya`, `MAYA_MODE=sandbox`, and `MAYA_PRODUCTION_SANDBOX_ENABLED=true`. This uses sandbox credentials, but writes checkout and assignment states into the production database; remove the opt-in after testing. It does not enable live payments. Production checkout otherwise remains disabled. Each checkout attempt is saved before contacting the provider. Idempotent providers reuse the saved key after a timeout; a database claim permits only one outbound call to a provider without guaranteed idempotency. Such an attempt moves to `RECONCILIATION_REQUIRED` after an ambiguous result and blocks retries. The database permits only one creating or active attempt per payment. Deploy the `20261118120000_payment_attempts` migration before running this version.
+Maya sandbox checkout is enabled when `PAYMENT_PROVIDER=maya` and
+`MAYA_MODE=sandbox` are set, including on the production domain. This uses Maya's
+sandbox credentials and cannot charge real money, but it writes checkout and
+assignment states into the selected database. It does not enable live payments.
+Each checkout attempt is saved before contacting the provider. Idempotent providers
+reuse the saved key after a timeout; a database claim permits only one outbound
+call to a provider without guaranteed idempotency. Such an attempt moves to
+`RECONCILIATION_REQUIRED` after an ambiguous result and blocks retries. The
+database permits only one creating or active attempt per payment. Deploy the
+`20261118120000_payment_attempts` migration before running this version.
 
 Verified callbacks that arrive before the provider reference is saved remain unprocessed and are replayed when that attempt is linked. A second successful attempt after a payment has already been recorded is marked `LATE`; it does not activate the assignment or create another payout. Support must reconcile and refund any second capture with the provider dashboard. Attempt rows and callback rows contain provider references, amounts, and statuses only; never store payment credentials or webhook secrets there.
 

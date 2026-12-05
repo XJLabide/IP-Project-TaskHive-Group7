@@ -129,13 +129,12 @@ describe("provider selection", () => {
     ).toBe("stripe");
   });
 
-  it("selects Maya for Preview and requires an explicit flag for production sandbox", () => {
+  it("selects Maya sandbox in Preview and Production without live payment credentials", () => {
     const sandbox = { PAYMENT_PROVIDER: "maya", MAYA_MODE: "sandbox" };
     expect(selectPaymentProvider(sandbox).name).toBe("maya");
     expect(selectPaymentProvider({ ...sandbox, VERCEL_ENV: "preview" }).name).toBe("maya");
-    expect(selectPaymentProvider({ ...sandbox, VERCEL_ENV: "production" }).name).toBe("disabled");
-    expect(selectPaymentProvider({ ...sandbox, VERCEL_ENV: "production", MAYA_PRODUCTION_SANDBOX_ENABLED: "true" }).name).toBe("maya");
-    expect(selectPaymentProvider({ ...sandbox, NODE_ENV: "production" }).name).toBe("disabled");
+    expect(selectPaymentProvider({ ...sandbox, VERCEL_ENV: "production" }).name).toBe("maya");
+    expect(selectPaymentProvider({ ...sandbox, NODE_ENV: "production" }).name).toBe("maya");
   });
 
   it("refuses the unsigned fake provider in production even if explicitly enabled", () => {
