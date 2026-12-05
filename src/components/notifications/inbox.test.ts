@@ -115,6 +115,8 @@ describe("notification inbox UI", () => {
 
     expect(document.body.textContent).toContain("1 unread");
     expect(document.body.textContent).toContain("Unread");
+    expect(document.body.textContent).toContain("A Tasker sent you a message. Open this update to read it.");
+    expect(document.body.textContent).not.toContain("Sign in to read it.");
     expect(document.querySelector('a[href="/tasks/task_1#chat"]')).not.toBeNull();
 
     await act(async () => {

@@ -569,7 +569,7 @@ async function applySucceededEvent(
     userId: assignment.taskerId,
     type: "assignment.active",
     title: "Payment received — the task is yours",
-    body: "Your assignment is active. Sign in to review its details.",
+    body: "Your assignment is active. Open the task to review its details.",
     href: `/tasks/${encodeURIComponent(payment.taskId)}`,
     eventKey: `assignment:${assignment.id}:activated:${payment.id}`,
   });

@@ -37,7 +37,7 @@ export async function POST(request: Request) {
   await notifyAdmins({
     type: "support.report_created",
     title: "A report needs review",
-    body: "A user submitted a TaskHive report. Sign in to review it.",
+    body: "A user submitted a TaskHive report. Open the update to review it.",
     eventKey: `support.report:${report.id}`,
   });
 
