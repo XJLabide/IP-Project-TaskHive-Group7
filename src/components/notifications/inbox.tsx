@@ -246,7 +246,7 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
                   </h2>
                   {notification.body ? (
                     <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                      {notification.body}
+                      {notification.body.replace(/\bSign in to /gi, "Open this update to ")}
                     </p>
                   ) : null}
                   <time className="mt-2 block text-xs text-zinc-500 dark:text-zinc-500" dateTime={notification.createdAt}>

@@ -250,12 +250,13 @@ export async function postChatMessage(
   });
 
   const recipientId = actorId === chat.openerId ? chat.task.posterId : chat.openerId;
+  const senderRole = actorId === chat.openerId ? "A Tasker" : "The Poster";
 
   await notifyUser({
     userId: recipientId,
     type: "chat.message",
     title: "New message about a task",
-    body: "A Tasker sent you a message. Sign in to read it.",
+    body: `${senderRole} sent you a message. Open the task chat to read it.`,
     href: `/tasks/${encodeURIComponent(chat.taskId)}#chat`,
     eventKey: `chat.message:${message.id}:${recipientId}`,
   });
@@ -311,7 +312,7 @@ export async function reportChatMessage(
   await notifyAdmins({
     type: "support.report_created",
     title: "A chat report needs review",
-    body: "A user reported a TaskHive conversation. Sign in to review it.",
+    body: "A user reported a TaskHive conversation. Open the update to review it.",
     eventKey: `support.chat-report:${report.id}`,
   });
 

@@ -463,7 +463,7 @@ export async function disputeCompletion(input: {
   await notifyAdmins({
     type: "support.dispute_created",
     title: "A completion dispute needs review",
-    body: "A task dispute was opened and payout is paused. Sign in to review it.",
+    body: "A task dispute was opened and payout is paused. Open the update to review it.",
     href: "/admin",
     eventKey: `support.dispute:${dispute.id}`,
   });

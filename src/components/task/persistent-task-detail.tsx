@@ -18,6 +18,7 @@ import type { PublicTaskDetail } from "@/lib/tasks/discovery";
 import { publicTaskToSummary } from "@/lib/tasks/public-ui";
 import { formatTaskDeadline, taskStatusClass, taskStatusLabel } from "@/lib/tasks/ui";
 import { TaskProgress } from "@/components/task/task-progress";
+import { evidenceError } from "@/lib/completion/rules";
 
 export function PersistentTaskDetail() {
   const { id } = useParams<{ id: string }>();
@@ -29,6 +30,9 @@ export function PersistentTaskDetail() {
   const [error, setError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const [saving, setSaving] = useState(false);
+  const [completionNote, setCompletionNote] = useState("");
+  const [completionUrl, setCompletionUrl] = useState("");
+  const [completionError, setCompletionError] = useState("");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -114,6 +118,43 @@ export function PersistentTaskDetail() {
       .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : "Could not delete this draft."));
   }
 
+  async function submitTaskCompletion() {
+    if (!detail || !task || saving) return;
+    const problem = evidenceError(task.fulfillmentMode, {
+      note: completionNote || null,
+      url: completionUrl || null,
+    });
+    if (problem) {
+      setCompletionError(problem);
+      return;
+    }
+
+    setCompletionError("");
+    setSaving(true);
+    setError("");
+    setActionMessage("");
+    try {
+      await requestData(`/api/tasks/${encodeURIComponent(id)}/complete`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          note: completionNote.trim() || null,
+          evidenceUrl: completionUrl.trim() || null,
+        }),
+      });
+      const next = await requestData<PublicTaskDetail>(`/api/tasks/${encodeURIComponent(id)}`);
+      setDetail(next);
+      setCompletionNote("");
+      setCompletionUrl("");
+      setActionMessage("Completion submitted. The Poster has been notified to review and confirm.");
+      router.refresh();
+    } catch (reason) {
+      setCompletionError(reason instanceof Error ? reason.message : "Could not submit completion.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
   if (loading) return <AppShell title="Task details" description="Loading your TaskHive task."><p role="status">Loading task…</p></AppShell>;
   if (error && !detail) {
     const Shell = viewer.signedIn ? AppShell : PublicShell;
@@ -164,6 +205,78 @@ export function PersistentTaskDetail() {
       <section className="mt-6 grid max-w-3xl gap-4">
         <TaskProgress status={detail.taskStatus} />
         {detail.paymentSummary ? <Card><CardContent className="grid gap-3 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-bold">Payment breakdown</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">The Poster pays the agreed task amount. The platform fee comes out of the Tasker payout.</p></div><Badge>{paymentStatusLabel(detail.paymentSummary.status)}</Badge></div><p role="status" className="text-sm text-zinc-600 dark:text-zinc-300">{paymentStatusMessage(detail.paymentSummary.status)}</p><dl className="grid gap-2 text-sm"><div className="flex justify-between gap-4"><dt className="text-zinc-500 dark:text-zinc-400">{detail.paymentSummary.status === "PAID_PENDING_COMPLETION" ? "Payment received" : detail.paymentSummary.status === "RELEASED" ? "Total paid" : "Payment amount"}</dt><dd className="font-semibold tabular-nums">PHP {(detail.paymentSummary.amountCents / 100).toFixed(2)}</dd></div><div className="flex justify-between gap-4"><dt className="text-zinc-500 dark:text-zinc-400">Platform fee</dt><dd className="tabular-nums">− PHP {(detail.paymentSummary.platformFeeCents / 100).toFixed(2)}</dd></div><div className="flex justify-between gap-4 border-t border-zinc-100 pt-2 font-semibold dark:border-zinc-800"><dt>Tasker receives</dt><dd className="tabular-nums">PHP {(detail.paymentSummary.payoutCents / 100).toFixed(2)}</dd></div></dl><p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">Task completion is confirmed after the Tasker submits the work and the Poster confirms it, or after the 48-hour review period if no dispute is opened.{detail.paymentSummary.holdExpiresAt && ["UNPAID", "CHECKOUT_STARTED"].includes(detail.paymentSummary.status) ? ` The payment hold expires ${new Date(detail.paymentSummary.holdExpiresAt).toLocaleString()}.` : ""}</p></CardContent></Card> : null}
+        {detail.isAssignedTasker && ["assigned", "in_progress"].includes(detail.taskStatus) ? (
+          <Card>
+            <CardContent className="grid gap-4 p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <h2 className="font-bold">Finish task</h2>
+                  <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
+                    {task.fulfillmentMode === "remote"
+                      ? "Attach your deliverable link to mark this task as finished."
+                      : "Describe the completed work to mark this task as finished."}
+                  </p>
+                </div>
+                <Badge>Work underway</Badge>
+              </div>
+              <label className="grid gap-2 text-sm font-semibold">
+                {task.fulfillmentMode === "remote" ? "Note (optional)" : "Completion note"}
+                <textarea
+                  className="min-h-24 rounded-xl border border-zinc-200 bg-white p-3 text-sm font-normal outline-none focus:border-[#D19300] focus:ring-2 focus:ring-[#FFC800]/25 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-[#FFD50D]"
+                  onChange={(event) => {
+                    setCompletionNote(event.target.value);
+                    if (completionError) setCompletionError("");
+                  }}
+                  placeholder={
+                    task.fulfillmentMode === "remote"
+                      ? "Optional note about the deliverable."
+                      : "What did you complete?"
+                  }
+                  value={completionNote}
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-semibold">
+                {task.fulfillmentMode === "remote" ? "Deliverable link" : "Photo or receipt link (optional)"}
+                <input
+                  className="h-10 rounded-xl border border-zinc-200 bg-white px-3 text-sm font-normal outline-none focus:border-[#D19300] focus:ring-2 focus:ring-[#FFC800]/25 dark:border-zinc-700 dark:bg-zinc-900 dark:focus:border-[#FFD50D]"
+                  onChange={(event) => {
+                    setCompletionUrl(event.target.value);
+                    if (completionError) setCompletionError("");
+                  }}
+                  placeholder="https://…"
+                  type="url"
+                  value={completionUrl}
+                />
+              </label>
+              {completionError ? (
+                <p className="text-sm text-[#a01a26] dark:text-[#F04452]" role="alert">
+                  {completionError}
+                </p>
+              ) : null}
+              <Button
+                className="w-fit"
+                disabled={saving}
+                onClick={() => void submitTaskCompletion()}
+                type="button"
+              >
+                {saving ? "Submitting…" : "Mark task as finished"}
+              </Button>
+            </CardContent>
+          </Card>
+        ) : null}
+        {detail.isAssignedTasker && detail.taskStatus === "awaiting_confirmation" ? (
+          <Card>
+            <CardContent className="grid gap-2 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-bold">Completion submitted</h2>
+                <Badge>Awaiting confirmation</Badge>
+              </div>
+              <p className="text-sm text-zinc-600 dark:text-zinc-300">
+                You marked this task as finished. The Poster can now review and confirm your work, or payout will release automatically after 48 hours if no dispute is opened.
+              </p>
+            </CardContent>
+          </Card>
+        ) : null}
       </section>
 
       {isOwner && (isOpen || detail.taskStatus === "pending_payment" || hasAssignment || detail.taskStatus === "cancelled") ? <section className="mt-6 max-w-3xl"><p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">{detail.taskStatus === "cancelled" ? "Retained applications" : "Applications"}</p><h2 className="mt-1 text-xl font-bold">{detail.taskStatus === "cancelled" ? "Kept for history" : "Compare applicants"}</h2><TaskApplications readOnly={!isOpen} task={task} /></section> : null}

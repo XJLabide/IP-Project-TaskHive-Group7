@@ -391,7 +391,7 @@ async function resolveCase(input: {
       userId,
       type: "support.case_resolved",
       title: `Support resolved “${caseRow.task.title}”`,
-      body: "Sign in to review the resolution and related task details.",
+      body: "Open the update to review the resolution and related task details.",
       href: `/tasks/${encodeURIComponent(caseRow.taskId)}`,
       eventKey: `support:case-resolved:${caseRow.id}:${userId}`,
     });
@@ -510,7 +510,7 @@ export async function resolveReport(input: {
       userId,
       type: "support.report_resolved",
       title: reportTitle,
-      body: "Sign in to review the support update.",
+      body: "Open the update to review the support update.",
       eventKey: `support:report-resolved:${report.id}:${userId}`,
     });
   }
@@ -567,7 +567,7 @@ export async function setUserStatus(input: {
       input.status === "SUSPENDED"
         ? "Your TaskHive account was suspended"
         : "Your TaskHive account was reinstated",
-    body: "Sign in to review your account status and any available next steps.",
+    body: "Open the update to review your account status and any available next steps.",
     eventKey: `admin.user-status:${adminActionId}:${input.userId}`,
   });
 
