@@ -146,7 +146,10 @@ export async function createDomainUser(decoded: DecodedIdToken, diagnostics?: Au
   if (!decoded.email) throw new Error("Firebase account does not contain an email address.");
 
   const email = decoded.email.toLowerCase();
-  const name = decoded.name?.trim() || email.split("@")[0] || "TaskHive member";
+  const fallbackName = email.split("@")[0] || "TaskHive member";
+  const firebaseName = decoded.name?.trim();
+  const name = firebaseName || fallbackName;
+  const select = { id: true, email: true, name: true, image: true, emailVerified: true, isAdmin: true } as const;
 
   try {
     const upsert = () => prisma.user.upsert({
@@ -161,9 +164,18 @@ export async function createDomainUser(decoded: DecodedIdToken, diagnostics?: Au
         email,
         emailVerified: decoded.email_verified === true,
       },
-      select: { id: true, email: true, name: true, image: true, emailVerified: true, isAdmin: true },
+      select,
     });
-    return await (diagnostics ? diagnostics.measure("database_upsert_user", upsert) : upsert());
+    const user = await (diagnostics ? diagnostics.measure("database_upsert_user", upsert) : upsert());
+
+    if (!firebaseName || user.name !== fallbackName || firebaseName === fallbackName) return user;
+
+    // Repair older accounts that were initialized before their Firebase name was available.
+    await prisma.user.updateMany({
+      where: { id: user.id, name: fallbackName },
+      data: { name: firebaseName },
+    });
+    return await prisma.user.findUniqueOrThrow({ where: { id: user.id }, select });
   } catch (error) {
     diagnostics?.unexpectedFailure();
     if (process.env.NODE_ENV !== "production") {
