@@ -309,7 +309,7 @@ function PendingTasks() {
                     </div>
                     <div className="grid justify-items-start gap-2 sm:justify-items-end">
                       <p className="text-base font-semibold tabular-nums">{paymentAmountLabel(item)} {formatPaymentAmount(item.amountCents, item.currency)}</p>
-                      <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${historyStatusClass(item.status)}`}>{historyStatusLabel(item.status, item.role)}</span>
+                      <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${historyStatusClass(item.status, item.role)}`}>{historyStatusLabel(item.status, item.role)}</span>
                     </div>
                   </li>
                 ))}
@@ -322,9 +322,10 @@ function PendingTasks() {
   );
 }
 
-function historyStatusClass(status: PaymentHistoryItem["status"]) {
-  if (status === "released") return "border-[#75D333]/40 bg-[#75D333]/15 text-[#2f6b12] dark:text-[#75D333]";
-  if (status === "held" || status === "pending") return "border-[#FFC800]/40 bg-[#FFD50D]/20 text-zinc-700 dark:bg-[#FFC800]/15 dark:text-zinc-200";
+function historyStatusClass(status: PaymentHistoryItem["status"], role: PaymentHistoryItem["role"]) {
+  if (status === "released" && role === "tasker") return "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-400/35 dark:bg-blue-400/15 dark:text-blue-300";
+  if (role === "poster" && (status === "held" || status === "released")) return "border-[#75D333]/40 bg-[#75D333]/15 text-[#2f6b12] dark:text-[#75D333]";
+  if (status === "held" || status === "pending") return "border-[#FFC800]/40 bg-[#FFD50D]/20 text-yellow-900 dark:bg-[#FFC800]/15 dark:text-[#FFE47A]";
   if (status === "not_completed" || status === "under_review") return "border-[#F04452]/30 bg-[#F04452]/10 text-[#a01a26] dark:text-[#F04452]";
   return "border-zinc-200 bg-zinc-50 text-zinc-700 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-200";
 }
