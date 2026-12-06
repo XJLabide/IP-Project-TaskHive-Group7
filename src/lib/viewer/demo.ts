@@ -12,7 +12,7 @@ export type PreviewKind = (typeof previewKinds)[number];
 
 /** Demo identities are available only on the dedicated non-production gallery. */
 export function isPreviewSurface(pathname: string, nodeEnv: string): boolean {
-  return nodeEnv !== "production" && pathname === "/preview";
+  return nodeEnv !== "production" && (pathname === "/preview" || pathname === "/preview/chats");
 }
 
 const complete = {

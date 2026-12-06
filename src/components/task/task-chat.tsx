@@ -91,7 +91,7 @@ function DemoTaskChat({ task }: { task: TaskSummary }) {
   }
 
   return (
-    <Card id="chat">
+    <Card className="shadow-none" id="chat">
       <CardContent className="grid gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
@@ -146,10 +146,10 @@ function DemoTaskChat({ task }: { task: TaskSummary }) {
 
             {selected ? (
               <div className="grid gap-3">
-                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
+                <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">
                   {isOwner ? `Conversation with ${selected.opener}` : `Conversation with ${selected.poster}`}
                 </p>
-                <ol className="grid gap-2">
+                <ol className="grid gap-3">
                   {selected.messages.length === 0 ? (
                     <li className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">
                       No messages yet. Ask about the scope before you {isOwner ? "hire" : "apply"}.
@@ -159,10 +159,10 @@ function DemoTaskChat({ task }: { task: TaskSummary }) {
                       const mine = message.sender === user;
                       return (
                         <li
-                          className={`rounded-xl p-3 text-sm ${
+                          className={`max-w-[84%] rounded-xl px-4 py-3 text-sm ${
                             mine
-                              ? "ml-6 bg-[#FFD50D]/20 dark:bg-[#FFC800]/10"
-                              : "mr-6 bg-zinc-100 dark:bg-zinc-800/60"
+                              ? "ml-auto bg-zinc-100 dark:bg-zinc-800"
+                              : "mr-auto bg-zinc-50 dark:bg-zinc-900"
                           }`}
                           key={message.id}
                         >
@@ -204,7 +204,7 @@ function DemoTaskChat({ task }: { task: TaskSummary }) {
                       Reply
                     </label>
                     <textarea
-                      className="min-h-20 rounded-xl border border-zinc-200 bg-white p-3 text-sm font-normal text-zinc-950 outline-none focus:border-[#D19300] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-[#FFD50D]"
+                      className="min-h-24 rounded-lg border border-zinc-300 bg-white p-3 text-sm font-normal text-zinc-950 outline-none focus:border-[#D19300] focus:ring-2 focus:ring-[#FFD50D]/35 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-[#FFD50D]"
                       id="chat-body"
                       maxLength={2000}
                       onChange={(event) => setBody(event.target.value)}
@@ -373,7 +373,7 @@ function PersistentTaskChat({ task, isOwner: ownerHint }: { task: TaskSummary; i
   }
 
   return (
-    <Card id="chat">
+    <Card className="shadow-none" id="chat">
       <CardContent className="grid gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-bold">Messages</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">About: {task.title}</p></div>{!canPost ? <Badge className="border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">Read-only · task closed</Badge> : null}</div>
         {!viewer.signedIn ? <GateNotice code="sign_in_required" compact /> : viewer.denials.chat ? <GateNotice code={viewer.denials.chat} compact /> : null}
@@ -383,14 +383,14 @@ function PersistentTaskChat({ task, isOwner: ownerHint }: { task: TaskSummary; i
         {viewer.signedIn && !viewer.denials.chat ? <>
           {isOwner && taskThreads.length > 1 ? <div aria-label="Conversations" className="flex flex-wrap gap-2">{taskThreads.map((thread) => <Button aria-pressed={thread.id === selected?.id} key={thread.id} onClick={() => setActiveId(thread.id)} size="sm" type="button" variant={thread.id === selected?.id ? "default" : "outline"}>{thread.openerName ?? `Tasker ${taskThreads.indexOf(thread) + 1}`}</Button>)}</div> : null}
           {selected ? <div className="grid gap-3">
-            <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">{isOwner ? `Conversation with ${selected.openerName ?? "a Tasker"}` : `Conversation with ${selected.posterName ?? "the Poster"}`}</p>
+            <p className="text-sm font-semibold text-zinc-700 dark:text-zinc-200">{isOwner ? `Conversation with ${selected.openerName ?? "a Tasker"}` : `Conversation with ${selected.posterName ?? "the Poster"}`}</p>
             {loadingMessages ? <p role="status" className="text-sm text-zinc-500">Loading messages…</p> : null}
-            <ol className="grid gap-2">{messages.length === 0 && !loadingMessages ? <li className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">No messages yet. Ask about the scope before you {isOwner ? "hire" : "apply"}.</li> : messages.map((message) => {
+            <ol className="grid gap-3">{messages.length === 0 && !loadingMessages ? <li className="rounded-xl border border-dashed border-zinc-300 p-4 text-sm text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">No messages yet. Ask about the scope before you {isOwner ? "hire" : "apply"}.</li> : messages.map((message) => {
               const currentParticipantId = isOwner ? selected.posterId : selected.openerId;
               const mine = message.senderId === currentParticipantId;
-              return <li className={`rounded-xl p-3 text-sm ${mine ? "ml-6 bg-[#FFD50D]/20 dark:bg-[#FFC800]/10" : "mr-6 bg-zinc-100 dark:bg-zinc-800/60"}`} key={message.id}><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{mine ? "You" : message.senderName ?? (isOwner ? "Tasker" : "Poster")}</p><span className="text-xs text-zinc-400">{formatChatTime(message.createdAt.toISOString())}</span></div><p className="mt-1 leading-6">{message.body}</p>{!mine ? reported.has(message.id) ? <p className="mt-2 text-xs font-semibold text-[#a01a26] dark:text-[#F04452]">Reported for review</p> : <Button className="mt-1 h-auto px-0 text-xs underline underline-offset-4" onClick={() => void handleReport(message.id)} size="sm" type="button" variant="ghost">Report message</Button> : null}</li>;
+              return <li className={`max-w-[84%] rounded-xl px-4 py-3 text-sm ${mine ? "ml-auto bg-zinc-100 dark:bg-zinc-800" : "mr-auto bg-zinc-50 dark:bg-zinc-900"}`} key={message.id}><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs font-semibold text-zinc-600 dark:text-zinc-300">{mine ? "You" : message.senderName ?? (isOwner ? "Tasker" : "Poster")}</p><span className="text-xs text-zinc-500">{formatChatTime(message.createdAt.toISOString())}</span></div><p className="mt-1 leading-6">{message.body}</p>{!mine ? reported.has(message.id) ? <p className="mt-2 text-xs font-semibold text-[#a01a26] dark:text-[#F04452]">Reported for review</p> : <Button className="mt-1 h-auto px-0 text-xs underline underline-offset-4" onClick={() => void handleReport(message.id)} size="sm" type="button" variant="ghost">Report message</Button> : null}</li>;
             })}</ol>
-            {canPost ? <form className="grid gap-2" onSubmit={(event) => void handleSend(event)}><label className="text-sm font-semibold" htmlFor="chat-body">Reply</label><textarea className="min-h-20 rounded-xl border border-zinc-200 bg-white p-3 text-sm font-normal text-zinc-950 outline-none focus:border-[#D19300] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-[#FFD50D]" id="chat-body" maxLength={2000} onChange={(event) => setBody(event.target.value)} placeholder="Ask about the task or share availability" value={body} /><div className="flex justify-end"><Button disabled={sending || body.trim().length === 0} size="sm" type="submit">{sending ? "Sending…" : "Send message"}</Button></div></form> : <p className="text-sm text-zinc-500 dark:text-zinc-400">This task is closed, so the conversation is read-only.</p>}
+            {canPost ? <form className="grid gap-3" onSubmit={(event) => void handleSend(event)}><label className="text-sm font-semibold" htmlFor="chat-body">Reply</label><textarea className="min-h-24 rounded-lg border border-zinc-300 bg-white p-3 text-sm font-normal text-zinc-950 outline-none focus:border-[#D19300] focus:ring-2 focus:ring-[#FFD50D]/35 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-[#FFD50D]" id="chat-body" maxLength={2000} onChange={(event) => setBody(event.target.value)} placeholder="Ask about the task or share availability" value={body} /><div className="flex justify-end"><Button disabled={sending || body.trim().length === 0} size="sm" type="submit">{sending ? "Sending…" : "Send message"}</Button></div></form> : <p className="text-sm text-zinc-500 dark:text-zinc-400">This task is closed, so the conversation is read-only.</p>}
           </div> : isOwner ? <p className="text-sm text-zinc-500 dark:text-zinc-400">No one has messaged you about this task yet.</p> : task.status === "open" ? <div className="grid gap-3"><p className="text-sm text-zinc-500 dark:text-zinc-400">Ask the Poster a question before you apply. The thread stays attached to this task.</p><Button disabled={loading} onClick={() => void handleOpen()} size="sm" type="button" variant="outline">Message Poster</Button></div> : null}
         </> : null}
       </CardContent>

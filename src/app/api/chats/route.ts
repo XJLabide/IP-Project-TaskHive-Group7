@@ -10,7 +10,12 @@ export async function GET(request: Request) {
   const authResult = await requireUser(request);
   if (authResult.response) return authResult.response;
 
-  return ok(await listChats(authResult.session.user.id));
+  const userId = authResult.session.user.id;
+  const chats = await listChats(userId);
+  return ok(chats.map((chat) => ({
+    ...chat,
+    viewerRole: chat.posterId === userId ? "poster" as const : "tasker" as const,
+  })));
 }
 
 /** Starts (or reuses) a task-scoped thread with the Poster. */
