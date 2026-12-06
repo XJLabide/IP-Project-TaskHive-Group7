@@ -36,7 +36,7 @@ export function WorkActivity({
       >
         Recent activity
       </h2>
-      <ul className="mt-2 grid gap-1">
+      <ul className="mt-2 grid grid-cols-1 gap-1">
         {items.slice(0, 6).map((item) => (
           <li key={item.id}>
             <Link
@@ -49,11 +49,11 @@ export function WorkActivity({
               >
                 <ActivityIcon kind={item.kind} />
               </span>
-              <span className="min-w-0">
+              <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium leading-5 text-zinc-900 dark:text-zinc-100">
                   {activityLabel(item)}
                 </span>
-                <span className="mt-0.5 block truncate text-xs text-zinc-500 dark:text-zinc-400">
+                <span className="mt-0.5 block wrap-anywhere text-xs text-zinc-500 dark:text-zinc-400">
                   {item.taskTitle} · {formatChatTime(item.createdAt)}
                 </span>
               </span>
