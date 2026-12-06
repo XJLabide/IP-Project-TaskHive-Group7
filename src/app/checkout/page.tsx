@@ -248,7 +248,7 @@ function PendingTasks() {
               {tasks.map((task) => (
                 <li className="flex items-center justify-between gap-4 p-5" key={task.id}>
                   <div className="min-w-0">
-                    <h3 className="break-words font-semibold">{task.title}</h3>
+                    <h3 className="break-words text-base font-semibold">{task.title}</h3>
                     <p className="mt-1 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">{task.amountCents === null ? "Accepted bid unavailable" : formatPaymentAmount(task.amountCents, task.currency)}</p>
                   </div>
                   <Button asChild size="sm"><Link href={`/checkout?taskId=${encodeURIComponent(task.id)}`}>Continue</Link></Button>
@@ -299,9 +299,9 @@ function PendingTasks() {
                 {visibleHistory.map((item) => (
                   <li className="grid gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={item.id}>
                     <div className="grid gap-1">
-                      <h3 className="font-semibold">{item.taskTitle}</h3>
-                      <p className="text-sm text-zinc-600 dark:text-zinc-300">{item.role === "poster" ? "Poster" : "Tasker"} · {item.provider === "maya" ? "Maya" : item.provider}</p>
-                      <time className="text-sm text-zinc-500 dark:text-zinc-400" dateTime={item.transactionAt}>
+                      <h3 className="text-base font-semibold">{item.taskTitle}</h3>
+                      <p className="text-xs text-zinc-500 dark:text-zinc-400">{item.role === "poster" ? "Poster" : "Tasker"} · {item.provider === "maya" ? "Maya" : item.provider}</p>
+                      <time className="text-xs text-zinc-500 dark:text-zinc-400" dateTime={item.transactionAt}>
                         {new Date(item.transactionAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
                       </time>
                       {item.role === "poster" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{taskStatusLabel(item.taskStatus)}</p> : null}
@@ -310,7 +310,7 @@ function PendingTasks() {
                       {item.role === "poster" && item.refundedCents > 0 ? <p className="text-xs text-zinc-500 dark:text-zinc-400">Refunded {formatPaymentAmount(item.refundedCents, item.currency)}</p> : null}
                     </div>
                     <div className="grid justify-items-start gap-2 sm:justify-items-end">
-                      <p className="text-base font-semibold tabular-nums">{paymentAmountLabel(item)} {formatPaymentAmount(item.amountCents, item.currency)}</p>
+                      <p className="text-sm font-semibold tabular-nums">{paymentAmountLabel(item)} {formatPaymentAmount(item.amountCents, item.currency)}</p>
                       <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${historyStatusClass(item.status, item.role)}`}>{historyStatusLabel(item.status, item.role)}</span>
                     </div>
                   </li>

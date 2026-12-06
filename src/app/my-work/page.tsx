@@ -103,7 +103,7 @@ function MyWorkContent({ work }: { work: WorkData }) {
         {state === "ready" ? (
           hasWork ? (
             <div className="grid gap-6">
-              <WorkAttention entries={attention} />
+              <WorkAttention entries={attention} headingOutside />
               <div
                 className={
                   hasActivity
