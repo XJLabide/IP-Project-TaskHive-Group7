@@ -4,6 +4,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, ExternalLink, WalletCards } from "lucide-react";
+import { WorkList, WorkSection } from "@/components/dashboard/work-section";
 import { AppShell } from "@/components/layout/app-shell";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -211,100 +212,111 @@ function PendingTasks() {
     if (historyNextCursor) void loadMoreHistory();
   }
 
-  return (
-    <AppShell showHeader={false} title="Payments" description="Track incoming and past payments for your tasks.">
-      <div className="grid w-full gap-6">
-        <header className="grid gap-1">
-          <h1 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">Your payments</h1>
-          <p className="text-base text-zinc-600 dark:text-zinc-400">Track incoming and past payments for your tasks.</p>
-        </header>
-        <section className="relative isolate overflow-hidden rounded-2xl border border-[#F3DEA0] bg-[#FFF9E8] px-5 py-5 dark:border-[#594916] dark:bg-[#211D10] sm:px-7 sm:py-6">
-          <div aria-hidden="true" className="pointer-events-none absolute -right-16 -top-28 -z-10 h-64 w-64 rounded-full border-[32px] border-[#FFE99E]/60 dark:border-[#6A5419]/30" />
-          <div aria-hidden="true" className="pointer-events-none absolute -right-28 -top-36 -z-10 h-72 w-72 rounded-full border-[24px] border-[#FFF0BE]/70 dark:border-[#776020]/20" />
-          <div className="relative flex items-center gap-4">
-            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-[#FFEDB0] text-zinc-900 dark:bg-[#514319] dark:text-[#FFE99E]">
-              <WalletCards aria-hidden="true" className="h-7 w-7" strokeWidth={1.8} />
-            </span>
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50">Manage your task payments</h1>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">See what’s pending, review payment history, and track payout status.</p>
-            </div>
-          </div>
-        </section>
+  const description = "Track incoming and past payments for your tasks.";
 
-        <div className="grid w-full items-stretch gap-5 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.7fr)]">
-          <Card className="xl:min-h-[320px]">
-            <CardContent className="grid h-full content-start gap-4 p-5 sm:p-6">
-              <h2 className="text-lg font-semibold">Pending payments</h2>
-              {error ? <div className="grid gap-2"><p role="alert" className="text-sm text-red-700 dark:text-red-400">We couldn’t load your payments. Check your connection and try again.</p><Button className="w-fit" onClick={() => { setError(""); setTasks(null); setReloadCount((count) => count + 1); }} size="sm" type="button" variant="outline">Try again</Button></div> : null}
-              {!tasks && !error ? <p className="text-sm text-zinc-500">Loading pending payments…</p> : null}
-              {tasks?.length === 0 ? (
-                <div className="grid min-h-56 content-center justify-items-center gap-3 px-2 text-center">
-                  <span className="grid h-16 w-16 place-items-center rounded-xl bg-[#FFF4CF] text-zinc-900 dark:bg-[#403716] dark:text-[#FFE99E]">
-                    <WalletCards aria-hidden="true" className="h-8 w-8" strokeWidth={1.7} />
-                  </span>
-                  <h3 className="text-base font-semibold">You’re all caught up</h3>
-                  <p className="max-w-xs text-sm leading-6 text-zinc-600 dark:text-zinc-400">Payments that need your action will appear here. Completed payments and payouts stay in your history.</p>
-                  <Button asChild size="sm" variant="outline"><Link href="/my-work">View your work</Link></Button>
-                </div>
-              ) : null}
-              {tasks?.map((task) => (
-                <div className="flex items-center justify-between gap-4 py-2" key={task.id}>
+  return (
+    <AppShell title="Payments" description={description}>
+      <header className="mb-6 border-b border-zinc-200 pb-4 dark:border-zinc-800 lg:hidden">
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D19300] dark:text-[#FFD50D]">TaskHive workspace</p>
+        <h1 className="mt-1 text-xl font-bold tracking-tight">Payments</h1>
+        <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
+      </header>
+
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(20rem,0.9fr)_minmax(0,1.7fr)]">
+        <WorkSection id="pending-payments" title="Pending payments" count={tasks?.length ?? 0}>
+          {error ? (
+            <div className="mb-3 grid justify-items-start gap-2">
+              <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p>
+              <Button onClick={() => { setError(""); setTasks(null); setReloadCount((count) => count + 1); }} size="sm" type="button" variant="outline">Try again</Button>
+            </div>
+          ) : null}
+          {!tasks && !error ? <p role="status" className="text-sm text-zinc-500">Loading pending payments…</p> : null}
+          {tasks?.length === 0 ? (
+            <Card>
+              <CardContent className="grid min-h-56 content-center justify-items-center gap-3 p-5 text-center">
+                <span className="grid h-16 w-16 place-items-center rounded-xl bg-[#FFF4CF] text-zinc-900 dark:bg-[#403716] dark:text-[#FFE99E]">
+                  <WalletCards aria-hidden="true" className="h-8 w-8" strokeWidth={1.7} />
+                </span>
+                <h3 className="text-base font-semibold">You’re all caught up</h3>
+                <p className="max-w-xs text-sm leading-6 text-zinc-600 dark:text-zinc-400">Payments that need your action will appear here. Completed payments and payouts stay in your history.</p>
+                <Button asChild size="sm" variant="outline"><Link href="/my-work">View your work</Link></Button>
+              </CardContent>
+            </Card>
+          ) : null}
+          {tasks?.length ? (
+            <WorkList>
+              {tasks.map((task) => (
+                <li className="flex items-center justify-between gap-4 p-5" key={task.id}>
                   <div className="min-w-0">
-                    <p className="truncate text-sm font-medium">{task.title}</p>
+                    <h3 className="break-words font-semibold">{task.title}</h3>
                     <p className="mt-1 text-sm tabular-nums text-zinc-500 dark:text-zinc-400">{task.amountCents === null ? "Accepted bid unavailable" : formatPaymentAmount(task.amountCents, task.currency)}</p>
                   </div>
                   <Button asChild size="sm"><Link href={`/checkout?taskId=${encodeURIComponent(task.id)}`}>Continue</Link></Button>
-                </div>
+                </li>
               ))}
-            </CardContent>
-          </Card>
+            </WorkList>
+          ) : null}
+        </WorkSection>
 
-          <Card className="xl:min-h-[320px]">
-            <CardContent className="grid content-start gap-4 p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-lg font-semibold">Payment history</h2>
-                {filteredHistory.length > 5 || historyNextCursor ? <button className="text-sm font-medium text-zinc-700 underline decoration-zinc-300 underline-offset-4 hover:text-zinc-950 dark:text-zinc-300 dark:hover:text-white" disabled={loadingMoreHistory} onClick={toggleHistory} type="button">{loadingMoreHistory ? "Loading…" : historyNextCursor ? (showAll ? "Load older" : "View all") : showAll ? "Show less" : "View all"} <span aria-hidden="true">→</span></button> : null}
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  <label className="sr-only" htmlFor="payment-role-filter">Payment type</label>
-                  <select className={selectClass} id="payment-role-filter" onChange={(event) => setRoleFilter(event.target.value as HistoryRoleFilter)} value={roleFilter}>
-                    <option value="all">All payments</option><option value="poster">Payments made</option><option value="tasker">Payouts earned</option>
-                  </select>
-                  <label className="sr-only" htmlFor="payment-period-filter">Date range</label>
-                  <select className={selectClass} id="payment-period-filter" onChange={(event) => { setPeriod(event.target.value as HistoryPeriod); setNow(Date.now()); }} value={period}>
-                    <option value="all">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">Last 12 months</option>
-                  </select>
-                </div>
-                <label className="sr-only" htmlFor="payment-sort">Sort payment history</label>
-                <select className={selectClass} id="payment-sort" onChange={(event) => setNewestFirst(event.target.value === "newest")} value={newestFirst ? "newest" : "oldest"}>
-                  <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
-                </select>
-              </div>
-              {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">Payment history is unavailable. Please try again.</p> : null}
-              {!tasks && !error ? <p className="text-sm text-zinc-500">Loading payment history…</p> : null}
-              {tasks && filteredHistory.length === 0 ? <p className="py-8 text-sm text-zinc-600 dark:text-zinc-400">{history.length ? "No payments match these filters." : historyNextCursor ? "No matches on this page. Check older payment history." : "Your payment and payout history will appear here."}</p> : null}
-              {visibleHistory.map((item) => (
-                <article className="grid gap-3 py-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={item.id}>
-                  <div className="grid gap-1">
-                    <h3 className="font-semibold">{item.taskTitle}</h3>
-                    <p className="text-sm text-zinc-600 dark:text-zinc-300">{item.role === "poster" ? "Poster" : "Tasker"} · {item.provider === "maya" ? "Maya" : item.provider}</p>
-                    <p className="text-sm text-zinc-500 dark:text-zinc-400">{new Date(item.transactionAt).toLocaleString()}</p>
-                    {item.role === "poster" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{taskStatusLabel(item.taskStatus)}</p> : null}
-                    {item.role === "tasker" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">The payment is held until task completion.</p> : null}
-                    {item.role === "tasker" && item.status === "released" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">TaskHive recorded the payout release.</p> : null}
-                    {item.role === "poster" && item.refundedCents > 0 ? <p className="text-xs text-zinc-500 dark:text-zinc-400">Refunded {formatPaymentAmount(item.refundedCents, item.currency)}</p> : null}
-                  </div>
-                  <div className="grid justify-items-start gap-2 sm:justify-items-end">
-                    <p className="text-base font-semibold tabular-nums">{paymentAmountLabel(item)} {formatPaymentAmount(item.amountCents, item.currency)}</p>
-                    <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${historyStatusClass(item.status)}`}>{historyStatusLabel(item.status, item.role)}</span>
-                  </div>
-                </article>
-              ))}
-            </CardContent>
-          </Card>
-        </div>
+        <WorkSection
+          id="payment-history"
+          title="Payment history"
+          count={filteredHistory.length}
+          action={filteredHistory.length > 5 || historyNextCursor ? (
+            <Button disabled={loadingMoreHistory} onClick={toggleHistory} size="sm" type="button" variant="outline">
+              {loadingMoreHistory ? "Loading…" : historyNextCursor ? (showAll ? "Load older" : "View all") : showAll ? "Show less" : "View all"}
+            </Button>
+          ) : undefined}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap gap-2">
+              <label className="sr-only" htmlFor="payment-role-filter">Payment type</label>
+              <select className={selectClass} id="payment-role-filter" onChange={(event) => setRoleFilter(event.target.value as HistoryRoleFilter)} value={roleFilter}>
+                <option value="all">All payments</option><option value="poster">Payments made</option><option value="tasker">Payouts earned</option>
+              </select>
+              <label className="sr-only" htmlFor="payment-period-filter">Date range</label>
+              <select className={selectClass} id="payment-period-filter" onChange={(event) => { setPeriod(event.target.value as HistoryPeriod); setNow(Date.now()); }} value={period}>
+                <option value="all">All time</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="year">Last 12 months</option>
+              </select>
+            </div>
+            <label className="sr-only" htmlFor="payment-sort">Sort payment history</label>
+            <select className={selectClass} id="payment-sort" onChange={(event) => setNewestFirst(event.target.value === "newest")} value={newestFirst ? "newest" : "oldest"}>
+              <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+            </select>
+          </div>
+          {error ? <p role="alert" className="mt-3 text-sm text-red-700 dark:text-red-400">Payment history is unavailable. Please try again.</p> : null}
+          {!tasks && !error ? <p role="status" className="mt-3 text-sm text-zinc-500">Loading payment history…</p> : null}
+          {tasks && filteredHistory.length === 0 ? (
+            <Card className="mt-3">
+              <CardContent className="p-5 text-sm text-zinc-600 dark:text-zinc-400">
+                {history.length ? "No payments match these filters." : historyNextCursor ? "No matches on this page. Check older payment history." : "Your payment and payout history will appear here."}
+              </CardContent>
+            </Card>
+          ) : null}
+          {visibleHistory.length > 0 ? (
+            <div className="mt-3">
+              <WorkList>
+                {visibleHistory.map((item) => (
+                  <li className="grid gap-3 p-5 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center" key={item.id}>
+                    <div className="grid gap-1">
+                      <h3 className="font-semibold">{item.taskTitle}</h3>
+                      <p className="text-sm text-zinc-600 dark:text-zinc-300">{item.role === "poster" ? "Poster" : "Tasker"} · {item.provider === "maya" ? "Maya" : item.provider}</p>
+                      <p className="text-sm text-zinc-500 dark:text-zinc-400">{new Date(item.transactionAt).toLocaleString()}</p>
+                      {item.role === "poster" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{taskStatusLabel(item.taskStatus)}</p> : null}
+                      {item.role === "tasker" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">The payment is held until task completion.</p> : null}
+                      {item.role === "tasker" && item.status === "released" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">TaskHive recorded the payout release.</p> : null}
+                      {item.role === "poster" && item.refundedCents > 0 ? <p className="text-xs text-zinc-500 dark:text-zinc-400">Refunded {formatPaymentAmount(item.refundedCents, item.currency)}</p> : null}
+                    </div>
+                    <div className="grid justify-items-start gap-2 sm:justify-items-end">
+                      <p className="text-base font-semibold tabular-nums">{paymentAmountLabel(item)} {formatPaymentAmount(item.amountCents, item.currency)}</p>
+                      <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${historyStatusClass(item.status)}`}>{historyStatusLabel(item.status, item.role)}</span>
+                    </div>
+                  </li>
+                ))}
+              </WorkList>
+            </div>
+          ) : null}
+        </WorkSection>
       </div>
     </AppShell>
   );
