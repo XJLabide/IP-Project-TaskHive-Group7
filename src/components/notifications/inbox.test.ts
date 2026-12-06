@@ -120,7 +120,7 @@ describe("notification inbox UI", () => {
     expect(document.querySelector('a[href="/tasks/task_1#chat"]')).not.toBeNull();
 
     await act(async () => {
-      clickButton("Unread");
+      clickButton("Unread only");
       await Promise.resolve();
     });
     expect(document.body.textContent).toContain("New message about a task");
@@ -136,7 +136,7 @@ describe("notification inbox UI", () => {
     expect(document.body.textContent).toContain("0 unread");
 
     await act(async () => {
-      clickButton("All");
+      clickButton("Unread only");
       await Promise.resolve();
     });
     expect(document.body.textContent).toContain("Read");
@@ -176,7 +176,7 @@ describe("notification inbox UI", () => {
     expect(document.body.textContent).not.toContain("New message about a task");
 
     await act(async () => {
-      clickButton("Everything");
+      clickButton("All");
       await Promise.resolve();
     });
     expect(document.body.textContent).toContain("New message about a task");
