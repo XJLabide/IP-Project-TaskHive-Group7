@@ -13,6 +13,7 @@ function task(overrides: Partial<ApplicationTask> = {}): ApplicationTask {
     posterId: "poster_1",
     status: "open",
     hiringMode: "bidding",
+    deadline: null,
     ...overrides,
   };
 }
@@ -63,6 +64,31 @@ describe("application eligibility", () => {
         code: "task_not_open",
       });
     }
+  });
+
+  it("rejects applications after the deadline has passed", () => {
+    const now = new Date("2026-12-06T00:00:00.000Z");
+
+    expect(
+      canApply({
+        ...base,
+        now,
+        task: task({ deadline: "2026-12-05T23:59:00.000Z" }),
+      }),
+    ).toMatchObject({ allowed: false, code: "deadline_passed" });
+
+    expect(
+      canApply({
+        ...base,
+        now,
+        task: task({ deadline: "2026-12-06T00:01:00.000Z" }),
+      }),
+    ).toEqual({ allowed: true });
+
+    // Legacy tasks without a deadline keep accepting applications.
+    expect(canApply({ ...base, now, task: task({ deadline: null }) })).toEqual({
+      allowed: true,
+    });
   });
 
   it("rejects applying to your own task", () => {

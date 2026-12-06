@@ -51,7 +51,7 @@ export function TaskFeedEmpty({
   }
 
   return (
-    <section aria-labelledby="empty-dashboard-title" className="rounded-xl border border-dashed border-zinc-300 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6">
+    <section aria-labelledby="empty-dashboard-title" className="rounded-2xl border border-dashed border-zinc-300 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6">
       <div className="max-w-xl">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9A6500] dark:text-[#FFD50D]">Your first step</p>
         <h3 className="mt-1 text-lg font-bold" id="empty-dashboard-title">What would you like to do?</h3>
@@ -85,9 +85,9 @@ function EmptyPanel({
   children: React.ReactNode;
 }) {
   return (
-    <div className="rounded-xl border border-dashed border-zinc-300 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6">
+    <div className="rounded-2xl border border-dashed border-zinc-300 bg-white p-5 dark:border-zinc-700 dark:bg-zinc-900 sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-amber-100 text-[#835700] dark:bg-amber-400/10 dark:text-[#FFD50D]"><Icon aria-hidden="true" className="h-4 w-4" /></span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-[#FFC800]/20 text-[#7a5900] dark:bg-[#FFC800]/15 dark:text-[#FFD50D]"><Icon aria-hidden="true" className="h-4 w-4" /></span>
         <div className="min-w-0"><h3 className="font-semibold">{title}</h3><div className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-400">{children}</div></div>
       </div>
     </div>

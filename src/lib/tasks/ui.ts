@@ -218,9 +218,26 @@ export function taskFormErrors(
   options: { publish: boolean; now?: Date },
 ): TaskFieldErrors {
   const fields = toTaskFields(values);
-  return options.publish
-    ? validateTaskForPublish(fields, options.now ?? new Date())
+  const now = options.now ?? new Date();
+  const errors = options.publish
+    ? validateTaskForPublish(fields, now)
     : validateTaskDraft(fields);
+
+  // A past deadline is useless even in a draft, and the API would reject it on
+  // publish anyway. Catch it here so the form never saves one silently.
+  if (!errors.deadline && values.deadline.trim()) {
+    const iso = fromDateTimeLocal(values.deadline);
+    const deadline = iso ? new Date(iso) : null;
+    if (
+      deadline &&
+      !Number.isNaN(deadline.getTime()) &&
+      deadline.getTime() <= now.getTime()
+    ) {
+      errors.deadline = "Choose a deadline in the future.";
+    }
+  }
+
+  return errors;
 }
 
 function listLabels(labels: string[]): string {

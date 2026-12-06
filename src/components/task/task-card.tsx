@@ -52,6 +52,7 @@ export function TaskCard({
   distanceKm,
   applicationCount,
   variant = "standard",
+  preview = false,
 }: {
   task: Task;
   /** Computed from the chosen search origin; omit for workspace cards. */
@@ -59,6 +60,8 @@ export function TaskCard({
   /** Live applications from the session store; falls back to the demo count. */
   applicationCount?: number;
   variant?: "standard" | "dashboard" | "browse";
+  /** Renders an inert card, used by the create-task composer preview. */
+  preview?: boolean;
 }) {
   const distanceLabel =
     distanceKm === undefined ? null : formatBrowseDistance(distanceKm);
@@ -69,27 +72,42 @@ export function TaskCard({
       : "Completed online · no location needed";
 
   if (variant === "browse") {
-    const price = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", minimumFractionDigits: task.budget % 1 ? 2 : 0 }).format(task.budget);
-    const deadline = task.deadline ? new Date(task.deadline).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "Flexible timing";
+    const price = task.budget > 0
+      ? new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP", minimumFractionDigits: task.budget % 1 ? 2 : 0 }).format(task.budget)
+      : "Not set";
+    const deadline = task.deadline
+      ? new Date(task.deadline).toLocaleString("en-PH", { timeZone: "Asia/Manila", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })
+      : preview
+        ? "No deadline set"
+        : "Flexible timing";
+    const title = task.title || "Untitled draft";
     return (
       <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600">
         <CategoryArtwork task={task} categoryOnly />
         <div className="flex flex-1 flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
-              <Link className="text-lg font-semibold leading-snug tracking-tight hover:underline focus-visible:outline-yellow-400" href={`/tasks/${task.id}`}>{task.title}</Link>
+              {preview ? (
+                <p className="text-lg font-semibold leading-snug tracking-tight">{title}</p>
+              ) : (
+                <Link className="text-lg font-semibold leading-snug tracking-tight hover:underline focus-visible:outline-yellow-400" href={`/tasks/${task.id}`}>{title}</Link>
+              )}
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{task.fulfillmentMode === "local" ? "Local" : "Remote"} · {task.hiringMode === "bidding" ? "Bidding" : "Fixed price"}</p>
             </div>
             <span className="shrink-0 text-lg font-semibold tabular-nums">{price}</span>
           </div>
-          <p className="line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{task.description}</p>
+          <p className="line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{task.description || "No description yet."}</p>
           <div className="grid gap-2 text-xs text-zinc-500 dark:text-zinc-400">
             <p className="flex items-start gap-2"><MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />{task.fulfillmentMode === "remote" ? "Remote" : location}</p>
-            <p className="flex flex-wrap gap-x-3 gap-y-1"><span>{deadline}</span><span>{applications} {applications === 1 ? "application" : "applications"}</span></p>
+            <p className="flex flex-wrap gap-x-3 gap-y-1"><span>{deadline}</span><span>{preview ? "No applications yet" : `${applications} ${applications === 1 ? "application" : "applications"}`}</span></p>
           </div>
           <div className="mt-auto flex items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
             <span className="truncate text-xs font-medium text-zinc-600 dark:text-zinc-300">{task.poster}</span>
-            <Button asChild size="sm" variant="outline"><Link href={`/tasks/${task.id}`}>View task<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
+            {preview ? (
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-dashed border-zinc-300 px-2.5 py-1.5 text-xs font-semibold text-zinc-500 dark:border-zinc-700 dark:text-zinc-400">Draft preview</span>
+            ) : (
+              <Button asChild size="sm" variant="outline"><Link href={`/tasks/${task.id}`}>View task<ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
+            )}
           </div>
         </div>
       </article>

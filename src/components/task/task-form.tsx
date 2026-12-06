@@ -3,26 +3,40 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  CalendarDays,
-  CheckCircle2,
-  Globe2,
-  MapPin,
-  ReceiptText,
-  ShieldCheck,
-} from "lucide-react";
+import { Globe2, HandCoins, MapPin, Tag } from "lucide-react";
 import { AppShell } from "@/components/layout/app-shell";
 import { AddressAutocomplete } from "@/components/task/address-autocomplete";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { BudgetField } from "@/components/task/form/budget-field";
+import { CategoryPicker } from "@/components/task/form/category-picker";
+import { ChoiceGroup } from "@/components/task/form/choice-group";
+import { ComposerShell } from "@/components/task/form/composer-shell";
+import { DeadlineField } from "@/components/task/form/deadline-field";
+import { ErrorSummary, type ErrorItem } from "@/components/task/form/error-summary";
+import { FieldError } from "@/components/task/form/field-error";
+import {
+  counterClass,
+  fieldClass,
+  helpClass,
+  invalidFieldClass,
+  textareaClass,
+} from "@/components/task/form/field-styles";
+import { PaymentEstimate } from "@/components/task/form/payment-estimate";
+import { Readiness } from "@/components/task/form/readiness";
+import { FormSection } from "@/components/task/form/section";
+import { TaskPreview } from "@/components/task/form/task-preview";
 import {
   LeafletLocationPicker,
   PHILIPPINES_MAP_CENTER,
 } from "@/components/task/leaflet-location-picker";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 import { useMockTasks, type Task } from "@/lib/mock-task-store";
 import { useViewer } from "@/components/viewer/viewer-provider";
-import type { FulfillmentMode, HiringMode } from "@/lib/tasks/policy";
+import { cn } from "@/lib/utils";
 import { isCoordinates, type Coordinates } from "@/lib/tasks/location";
+import type { FulfillmentMode, HiringMode } from "@/lib/tasks/policy";
+import { budgetAmount, toPreviewTask } from "@/lib/tasks/preview";
 import {
   categoryOptions,
   emptyTaskForm,
@@ -33,12 +47,42 @@ import {
   toTaskFormValues,
   type TaskFormValues,
 } from "@/lib/tasks/ui";
-import type { TaskFieldErrors } from "@/lib/tasks/validation";
+import {
+  hasTaskErrors,
+  type TaskField,
+  type TaskFieldErrors,
+} from "@/lib/tasks/validation";
 import type { TaskWriteResult, TaskSummary } from "@/lib/tasks/types";
 import { requestData, MarketplaceApiError } from "@/lib/marketplace/http";
 import { shouldUseMarketplacePreview } from "@/lib/marketplace/preview";
 
-const inputClass = "h-11 w-full rounded-xl border border-zinc-200 bg-white px-3 text-sm outline-none placeholder:text-zinc-400 focus:border-[#D19300] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-[#FFD50D]";
+const FIELD_IDS: Record<TaskField, string> = {
+  title: "task-title",
+  description: "task-description",
+  category: "task-category",
+  budgetCents: "task-budget",
+  deadline: "task-deadline",
+  fulfillmentMode: "task-fulfillment",
+  hiringMode: "task-hiring",
+  locationLabel: "task-location",
+  addressLine: "task-exact-address",
+  latitude: "task-latitude",
+  longitude: "task-latitude",
+};
+
+/** Order used when moving focus to the first thing that needs attention. */
+const errorOrder: TaskField[] = [
+  "title",
+  "category",
+  "description",
+  "deadline",
+  "budgetCents",
+  "fulfillmentMode",
+  "hiringMode",
+  "locationLabel",
+  "latitude",
+  "addressLine",
+];
 
 const fulfillmentOptions: Array<{
   value: FulfillmentMode;
@@ -64,16 +108,19 @@ const hiringOptions: Array<{
   value: HiringMode;
   label: string;
   detail: string;
+  icon: typeof MapPin;
 }> = [
   {
     value: "bidding",
     label: "Bidding",
     detail: "Taskers send offers and you choose one.",
+    icon: HandCoins,
   },
   {
     value: "fixed_price",
     label: "Fixed price",
     detail: "Taskers request the price you set.",
+    icon: Tag,
   },
 ];
 
@@ -88,43 +135,30 @@ function DemoTaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?: stri
   const { tasks, ready, createTask, updateTask } = useMockTasks();
   const { viewer } = useViewer();
   const task = mode === "edit" ? tasks.find((item) => item.id === taskId) : undefined;
-  const title = mode === "create" ? "Create Task" : "Edit Task";
 
   if (!ready) {
-    return (
-      <AppShell title={title} description="Loading this browser session’s tasks.">
-        <p>Loading task form…</p>
-      </AppShell>
-    );
+    return <TaskFormLoading title={mode === "create" ? "Create task" : "Edit task"} description="Loading this browser session’s tasks." />;
   }
 
   if (mode === "edit" && !task) {
     return (
-      <AppShell title="Task not found" description="This task is not available in this browser session.">
-        <Card>
-          <CardContent className="grid gap-4 p-6">
-            <p>The task may have been deleted or this browser session may have been cleared.</p>
-            <Button asChild className="w-fit">
-              <Link href="/tasks">Back to Browse Tasks</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </AppShell>
+      <TaskFormState
+        action={{ href: "/tasks", label: "Back to Browse Tasks" }}
+        description="This task is not available in this browser session."
+        message="The task may have been deleted or this browser session may have been cleared."
+        title="Task not found"
+      />
     );
   }
 
   if (mode === "edit" && task?.status === "cancelled") {
     return (
-      <AppShell title="Task cancelled" description="Cancelled tasks are retained in history.">
-        <Card>
-          <CardContent className="grid gap-4 p-6">
-            <p>Cancelled tasks cannot be edited. Their applications and history stay available.</p>
-            <Button asChild className="w-fit">
-              <Link href={`/tasks/${task.id}`}>View task history</Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </AppShell>
+      <TaskFormState
+        action={{ href: `/tasks/${task.id}`, label: "View task history" }}
+        description="Cancelled tasks are retained in history."
+        message="Cancelled tasks cannot be edited. Their applications and history stay available."
+        title="Task cancelled"
+      />
     );
   }
 
@@ -169,28 +203,28 @@ function PersistentTaskForm({ mode, taskId }: { mode: "create" | "edit"; taskId?
   }, [mode, taskId]);
 
   if (loading) {
-    return <AppShell title="Edit Task" description="Loading your saved task."><p>Loading task…</p></AppShell>;
+    return <TaskFormLoading description="Loading your saved task." title="Edit task" />;
   }
 
   if (loadError || (mode === "edit" && !task)) {
     return (
-      <AppShell title="Task not found" description="Only your account can edit this task.">
-        <Card><CardContent className="grid gap-4 p-6">
-          <p role="alert">{loadError || "This task is not available in your account."}</p>
-          <Button asChild className="w-fit"><Link href="/tasks">Back to Browse Tasks</Link></Button>
-        </CardContent></Card>
-      </AppShell>
+      <TaskFormState
+        action={{ href: "/tasks", label: "Back to Browse Tasks" }}
+        description="Only your account can edit this task."
+        message={loadError || "This task is not available in your account."}
+        title="Task not found"
+      />
     );
   }
 
   if (mode === "edit" && task && task.status !== "draft" && task.status !== "open") {
     return (
-      <AppShell title="Task cannot be edited" description="This task has moved beyond editing.">
-        <Card><CardContent className="grid gap-4 p-6">
-          <p>Task status is {task.status.replaceAll("_", " ")}. Only drafts and open tasks can be edited.</p>
-          <Button asChild className="w-fit"><Link href={`/tasks/${task.id}`}>View task</Link></Button>
-        </CardContent></Card>
-      </AppShell>
+      <TaskFormState
+        action={{ href: `/tasks/${task.id}`, label: "View task" }}
+        description="This task has moved beyond editing."
+        message={`Task status is ${task.status.replaceAll("_", " ")}. Only drafts and open tasks can be edited.`}
+        title="Task cannot be edited"
+      />
     );
   }
 
@@ -242,6 +276,9 @@ function TaskFormFields({
   const [form, setForm] = useState<TaskFormValues>(() =>
     task ? toTaskFormValues(task) : emptyTaskForm(),
   );
+  const [initialSnapshot] = useState(() =>
+    JSON.stringify(task ? toTaskFormValues(task) : emptyTaskForm()),
+  );
   const [errors, setErrors] = useState<TaskFieldErrors>({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -249,6 +286,8 @@ function TaskFormFields({
   const isOpen = task?.status === "open";
   const isDraft = task?.status === "draft" || !task;
   const applications = task?.applications ?? 0;
+  const dirty = JSON.stringify(form) !== initialSnapshot;
+  const isPreviewMode = shouldUseMarketplacePreview(isPreview);
 
   const materialNotice = useMemo(
     () =>
@@ -257,6 +296,52 @@ function TaskFormFields({
   );
 
   const categories = categoryOptions(form.fulfillmentMode);
+  const budget = budgetAmount(form.budget);
+  const previewTask = useMemo(() => toPreviewTask(form), [form]);
+  const hasMapPin = isCoordinates({ latitude: form.latitude, longitude: form.longitude });
+  const mapError = form.fulfillmentMode === "local" && !hasMapPin ? errors.latitude : undefined;
+
+  const errorItems = useMemo<ErrorItem[]>(() => {
+    const items: ErrorItem[] = [];
+
+    for (const field of errorOrder) {
+      if (field === "latitude") {
+        if (
+          form.fulfillmentMode === "local" &&
+          !hasMapPin &&
+          (errors.latitude || errors.longitude)
+        ) {
+          items.push({
+            field: "latitude",
+            label: taskFieldLabels.latitude,
+            message: (errors.latitude ?? errors.longitude) as string,
+          });
+        }
+        continue;
+      }
+
+      if (errors[field]) {
+        items.push({
+          field,
+          label: taskFieldLabels[field],
+          message: errors[field] as string,
+        });
+      }
+    }
+
+    return items;
+  }, [errors, form.fulfillmentMode, hasMapPin]);
+
+  // Warn before a full page unload discards unsaved edits.
+  useEffect(() => {
+    if (!dirty || saving) return;
+    const handler = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", handler);
+    return () => window.removeEventListener("beforeunload", handler);
+  }, [dirty, saving]);
 
   function updateField<Key extends keyof TaskFormValues>(
     key: Key,
@@ -297,13 +382,27 @@ function TaskFormFields({
     });
   }
 
+  function focusField(field: TaskField) {
+    const element = document.getElementById(FIELD_IDS[field]);
+    if (!element) return;
+    element.scrollIntoView({ behavior: "smooth", block: "center" });
+    element.focus({ preventScroll: true });
+  }
+
+  function focusFirstError(next: TaskFieldErrors) {
+    const field = errorOrder.find((key) => next[key]);
+    if (!field) return;
+    window.requestAnimationFrame(() => focusField(field));
+  }
+
   async function save(publish: boolean) {
     setFormError("");
     setErrors({});
 
     const nextErrors = taskFormErrors(form, { publish });
-    if (Object.keys(nextErrors).length > 0) {
+    if (hasTaskErrors(nextErrors)) {
       setErrors(nextErrors);
+      focusFirstError(nextErrors);
       return;
     }
 
@@ -326,8 +425,12 @@ function TaskFormFields({
 
     if (!result.ok) {
       setSaving(false);
-      if (result.errors) setErrors(result.errors);
-      else setFormError(result.reason ?? "Could not save the task.");
+      if (result.errors) {
+        setErrors(result.errors);
+        focusFirstError(result.errors);
+      } else {
+        setFormError(result.reason ?? "Could not save the task.");
+      }
       return;
     }
 
@@ -351,218 +454,242 @@ function TaskFormFields({
     void save(false);
   }
 
-  const fee = Math.round((Number(form.budget) || 0) * 0.05 * 100) / 100;
-  const hasMapPin = isCoordinates({ latitude: form.latitude, longitude: form.longitude });
-  const mapError = form.fulfillmentMode === "local" && !hasMapPin ? errors.latitude : undefined;
-  const errorList = (Object.entries(errors) as Array<[keyof TaskFieldErrors, string | undefined]>)
-    .filter(([field, message]) => Boolean(message) && (
-      (field !== "latitude" && field !== "longitude") ||
-      (form.fulfillmentMode === "local" && !hasMapPin)
-    )) as Array<[keyof TaskFieldErrors, string]>;
+  const rail = (
+    <>
+      <TaskPreview task={previewTask} />
+      <PaymentEstimate budget={budget} hiringMode={form.hiringMode} />
+      <Readiness values={form} />
+    </>
+  );
 
   return (
     <AppShell
-      title={mode === "create" ? "Create Task" : "Edit Task"}
-      description={
-        mode === "create"
-          ? "Post a local or remote task for people in your community."
-          : "Update the details for this task."
-      }
+      description=""
+      showHeader={false}
+      showMobilePrimaryAction={false}
+      title={mode === "create" ? "Create task" : "Edit task"}
     >
-      <div className="mb-6 flex items-center gap-3 text-sm">
-        <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FFC800] font-bold text-zinc-950">1</span>
-        <strong>{mode === "create" ? "Task details" : isDraft ? "Edit draft" : "Edit published task"}</strong>
-        <span className="h-px flex-1 bg-zinc-200 dark:bg-zinc-800" />
-        <span className="text-zinc-400">
-          {mode === "create" || isDraft ? "Save draft or publish" : "Save changes"}
-        </span>
-      </div>
+      <div className="grid gap-6">
+        <header className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D19300] dark:text-[#FFD50D]">
+            {mode === "create" ? "Post a task" : isDraft ? "Edit draft" : "Edit task"}
+          </p>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
+            {mode === "create" ? "Create task" : "Edit task"}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+            {mode === "create"
+              ? "Post a local or remote task for people in your community."
+              : "Update the details for this task."}
+          </p>
+        </header>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <Card>
-          <CardContent className="p-5 sm:p-7">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.15em] text-[#D19300] dark:text-[#FFD50D]">
-                {form.fulfillmentMode === "local" ? "Local task" : "Remote task"}
-                {isDraft && mode === "edit" ? " · Draft" : ""}
-              </p>
-              <h2 className="mt-1 text-2xl font-bold tracking-tight">
-                {mode === "create" ? "Tell Taskers what you need" : "Update task details"}
-              </h2>
-              <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {shouldUseMarketplacePreview(isPreview) ? "Preview changes stay in this browser session." : "Your task is saved to your TaskHive account."}
-              </p>
+        <ComposerShell rail={rail}>
+          <details className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900 xl:hidden">
+            <summary className="cursor-pointer text-sm font-semibold">
+              Preview, estimate, and publishing checklist
+            </summary>
+            <div className="mt-4 grid gap-4">
+              {rail}
             </div>
+          </details>
 
-            {isOpen ? (
-              <p className="mt-5 rounded-xl border border-[#FFC800]/40 bg-[#FFD50D]/15 p-3 text-sm leading-6 text-zinc-700 dark:bg-[#FFC800]/10 dark:text-zinc-300">
-                This task is published. Changing a material detail resets pending
-                applications and notifies those Taskers.
-              </p>
+          <form className="grid gap-4" noValidate onSubmit={handleSubmit}>
+            {isPreviewMode ? (
+              <Notice tone="info">
+                Preview changes stay in this browser session. Nothing is saved to
+                an account.
+              </Notice>
             ) : null}
 
-            <form className="mt-8 grid gap-7" noValidate onSubmit={handleSubmit}>
-              <fieldset>
-                <legend className="text-sm font-bold">How will this work be done?</legend>
-                <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                  Fulfillment and hiring are separate choices.
+            {isOpen ? (
+              <Notice tone="info">
+                This task is published. Changing a material detail resets pending
+                applications and notifies those Taskers.
+              </Notice>
+            ) : null}
+
+            {materialNotice ? (
+              <Notice tone="warning">
+                <p className="font-semibold">This edit resets applications</p>
+                <p className="mt-1">{materialNotice.message}</p>
+                <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
+                  You will be asked to confirm before saving.
                 </p>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {fulfillmentOptions.map((option) => {
-                    const Icon = option.icon;
-                    const selected = form.fulfillmentMode === option.value;
-                    return (
-                      <label
-                        className={`cursor-pointer rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-[#FFD50D] ${selected ? "border-[#FFC800] bg-[#FFD50D]/15 dark:bg-[#FFC800]/10" : "border-zinc-200 hover:border-[#D19300] dark:border-zinc-700 dark:hover:border-[#FFD50D]"}`}
-                        key={option.value}
-                      >
-                        <input
-                          checked={selected}
-                          className="sr-only"
-                          name="fulfillmentMode"
-                          onChange={() => updateField("fulfillmentMode", option.value)}
-                          type="radio"
-                          value={option.value}
-                        />
-                        <span className="flex items-center gap-2 text-sm font-semibold">
-                          <Icon className="h-4 w-4 text-[#D19300] dark:text-[#FFD50D]" />
-                          {option.label}
-                        </span>
-                        <span className="mt-2 block text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                          {option.detail}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
+              </Notice>
+            ) : null}
 
-              <fieldset>
-                <legend className="text-sm font-bold">How would you like to hire?</legend>
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {hiringOptions.map((option) => {
-                    const selected = form.hiringMode === option.value;
-                    return (
-                      <label
-                        className={`cursor-pointer rounded-xl border p-4 transition-colors focus-within:ring-2 focus-within:ring-[#FFD50D] ${selected ? "border-[#FFC800] bg-[#FFD50D]/15 dark:bg-[#FFC800]/10" : "border-zinc-200 hover:border-[#D19300] dark:border-zinc-700 dark:hover:border-[#FFD50D]"}`}
-                        key={option.value}
-                      >
-                        <input
-                          checked={selected}
-                          className="sr-only"
-                          name="hiringMode"
-                          onChange={() => updateField("hiringMode", option.value)}
-                          type="radio"
-                          value={option.value}
-                        />
-                        <strong className="text-sm">{option.label}</strong>
-                        <span className="mt-2 block text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                          {option.detail}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </fieldset>
+            <ErrorSummary items={errorItems} onJump={focusField} />
 
-              <fieldset className="grid gap-4">
-                <legend className="mb-1 text-sm font-bold">The essentials</legend>
-                <div className="grid gap-4 md:grid-cols-2">
-                  <label className="grid gap-2 text-sm font-semibold">
-                    Task title
-                    <input
-                      aria-describedby={errors.title ? "task-title-error" : undefined}
-                      aria-invalid={errors.title ? true : undefined}
-                      autoComplete="off"
-                      className={inputClass}
-                      maxLength={100}
-                      onChange={(event) => updateField("title", event.target.value)}
-                      placeholder="Pick up groceries"
-                      value={form.title}
-                    />
-                    {errors.title ? <FieldError id="task-title-error" message={errors.title} /> : null}
-                  </label>
-                  <label className="grid gap-2 text-sm font-semibold">
-                    Category
-                    <select
-                      aria-describedby={errors.category ? "task-category-error" : undefined}
-                      aria-invalid={errors.category ? true : undefined}
-                      className={inputClass}
-                      onChange={(event) => updateField("category", event.target.value)}
-                      value={form.category}
-                    >
-                      <option value="">Choose a category</option>
-                      {categories.map((category) => (
-                        <option key={category.label}>{category.label}</option>
-                      ))}
-                    </select>
-                    {errors.category ? <FieldError id="task-category-error" message={errors.category} /> : null}
-                  </label>
-                  <label className="grid gap-2 text-sm font-semibold">
-                    {form.hiringMode === "bidding" ? "Budget (PHP)" : "Price (PHP)"}
-                    <input
-                      aria-describedby={errors.budgetCents ? "task-budget-error" : undefined}
-                      aria-invalid={errors.budgetCents ? true : undefined}
-                      className={inputClass}
-                      inputMode="decimal"
-                      min="0"
-                      onChange={(event) => updateField("budget", event.target.value)}
-                      placeholder="450"
-                      step="0.01"
-                      type="number"
-                      value={form.budget}
-                    />
-                    {errors.budgetCents ? <FieldError id="task-budget-error" message={errors.budgetCents} /> : null}
-                  </label>
-                  <label className="grid gap-2 text-sm font-semibold">
-                    Deadline {isDraft ? "(required to publish, Philippines time)" : "(Philippines time)"}
-                    <input
-                      aria-describedby={errors.deadline ? "task-deadline-error" : undefined}
-                      aria-invalid={errors.deadline ? true : undefined}
-                      className={inputClass}
-                      onChange={(event) => updateField("deadline", event.target.value)}
-                      type="datetime-local"
-                      value={form.deadline}
-                    />
-                    {errors.deadline ? <FieldError id="task-deadline-error" message={errors.deadline} /> : null}
-                  </label>
-                </div>
+            {formError ? <Notice tone="error">{formError}</Notice> : null}
 
-                {form.fulfillmentMode === "local" ? (
-                  <>
-                    <label className="grid gap-2 text-sm font-semibold">
-                      Approximate area
-                      <span className={`${inputClass} flex items-center gap-2 text-zinc-400`}>
-                        <MapPin className="h-4 w-4 text-[#D19300] dark:text-[#FFD50D]" />
-                        <input
-                          aria-describedby={
-                            errors.locationLabel ? "task-location-error" : "task-location-help"
-                          }
-                          aria-invalid={errors.locationLabel ? true : undefined}
-                          className="min-w-0 flex-1 bg-transparent text-zinc-950 outline-none dark:text-zinc-100"
-                          onChange={(event) => updateField("location", event.target.value)}
-                          placeholder="Neighborhood or pickup area"
-                          value={form.location}
-                        />
-                      </span>
-                      {errors.locationLabel ? (
-                        <FieldError id="task-location-error" message={errors.locationLabel} />
-                      ) : (
-                        <span
-                          className="text-xs font-normal text-zinc-500 dark:text-zinc-400"
-                          id="task-location-help"
-                        >
-                          Taskers see this before hire. Share the exact address after hiring.
-                        </span>
+            <FormSection
+              hint="Fulfillment and hiring are separate choices."
+              index={1}
+              title="How the work happens"
+            >
+              <div className="grid gap-6">
+                <ChoiceGroup
+                  id={FIELD_IDS.fulfillmentMode}
+                  legend="Where the work happens"
+                  name="fulfillmentMode"
+                  onChange={(value) => updateField("fulfillmentMode", value)}
+                  options={fulfillmentOptions}
+                  value={form.fulfillmentMode}
+                />
+                <ChoiceGroup
+                  id={FIELD_IDS.hiringMode}
+                  legend="How you hire"
+                  name="hiringMode"
+                  onChange={(value) => updateField("hiringMode", value)}
+                  options={hiringOptions}
+                  value={form.hiringMode}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              hint="A clear title and description help Taskers decide whether to apply."
+              index={2}
+              title="The task"
+            >
+              <div className="grid gap-5">
+                <CategoryPicker
+                  categories={categories}
+                  error={errors.category}
+                  id={FIELD_IDS.category}
+                  onChange={(label) => updateField("category", label)}
+                  value={form.category}
+                />
+
+                <label className="grid gap-2 text-sm font-semibold">
+                  <span className="flex items-center justify-between gap-2">
+                    <span>Task title</span>
+                    <span className={counterClass}>{form.title.length}/100</span>
+                  </span>
+                  <input
+                    aria-describedby={errors.title ? "task-title-error" : undefined}
+                    aria-invalid={errors.title ? true : undefined}
+                    autoComplete="off"
+                    className={cn(fieldClass, errors.title && invalidFieldClass)}
+                    id={FIELD_IDS.title}
+                    maxLength={100}
+                    onChange={(event) => updateField("title", event.target.value)}
+                    placeholder="Pick up groceries"
+                    value={form.title}
+                  />
+                  {errors.title ? <FieldError id="task-title-error" message={errors.title} /> : null}
+                </label>
+
+                <label className="grid gap-2 text-sm font-semibold">
+                  <span className="flex items-center justify-between gap-2">
+                    <span>Description</span>
+                    <span className={counterClass}>{form.description.length}/2000</span>
+                  </span>
+                  <textarea
+                    aria-describedby={errors.description ? "task-description-error" : undefined}
+                    aria-invalid={errors.description ? true : undefined}
+                    className={cn(textareaClass, errors.description && invalidFieldClass)}
+                    id={FIELD_IDS.description}
+                    maxLength={2000}
+                    onChange={(event) => updateField("description", event.target.value)}
+                    placeholder="Describe the task, deliverables, and anything the Tasker should know."
+                    value={form.description}
+                  />
+                  {errors.description ? (
+                    <FieldError id="task-description-error" message={errors.description} />
+                  ) : null}
+                </label>
+              </div>
+            </FormSection>
+
+            <FormSection
+              hint="Deadlines use Philippines time. You can save a draft at any point."
+              index={3}
+              title="Schedule and budget"
+            >
+              <div className="grid gap-5 md:grid-cols-2">
+                <DeadlineField
+                  error={errors.deadline}
+                  hintId="task-deadline-help"
+                  id={FIELD_IDS.deadline}
+                  onChange={(value) => updateField("deadline", value)}
+                  value={form.deadline}
+                />
+                <BudgetField
+                  error={errors.budgetCents}
+                  helpId="task-budget-help"
+                  id={FIELD_IDS.budgetCents}
+                  label={form.hiringMode === "bidding" ? "Budget (PHP)" : "Price (PHP)"}
+                  onChange={(value) => updateField("budget", value)}
+                  value={form.budget}
+                />
+              </div>
+            </FormSection>
+
+            <FormSection
+              hint={
+                form.fulfillmentMode === "local"
+                  ? "Taskers see the approximate area before hire. The exact address stays private until payment succeeds."
+                  : "Remote work needs no service location."
+              }
+              index={4}
+              title={
+                form.fulfillmentMode === "local"
+                  ? "Where the work happens"
+                  : "No service location needed"
+              }
+            >
+              {form.fulfillmentMode === "local" ? (
+                <div className="grid gap-5">
+                  <label className="grid gap-2 text-sm font-semibold">
+                    Approximate area
+                    <span
+                      className={cn(
+                        "flex items-center gap-2 rounded-xl border bg-white px-3 focus-within:ring-2 focus-within:ring-[#FFC800]/25 dark:bg-zinc-900",
+                        errors.locationLabel
+                          ? invalidFieldClass
+                          : "border-zinc-200 focus-within:border-[#D19300] dark:border-zinc-700 dark:focus-within:border-[#FFD50D]",
                       )}
-                    </label>
-                    <div className="grid gap-2">
-                      <p className="text-sm font-semibold" id="task-map-label">
-                        Approximate service point
-                      </p>
-                      <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-                        Choosing an exact address below places the pin here. Taskers see only an approximate point before hire.
-                      </p>
+                    >
+                      <MapPin
+                        aria-hidden="true"
+                        className="h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]"
+                      />
+                      <input
+                        aria-describedby={
+                          errors.locationLabel ? "task-location-error" : "task-location-help"
+                        }
+                        aria-invalid={errors.locationLabel ? true : undefined}
+                        className="h-11 min-w-0 flex-1 bg-transparent text-sm font-normal outline-none placeholder:text-zinc-400"
+                        id={FIELD_IDS.locationLabel}
+                        onChange={(event) => updateField("location", event.target.value)}
+                        placeholder="Neighborhood or pickup area"
+                        value={form.location}
+                      />
+                    </span>
+                    {errors.locationLabel ? (
+                      <FieldError id="task-location-error" message={errors.locationLabel} />
+                    ) : (
+                      <span className={helpClass} id="task-location-help">
+                        Taskers see this before hire. Share the exact address after hiring.
+                      </span>
+                    )}
+                  </label>
+
+                  <div className="grid gap-2">
+                    <p className="text-sm font-semibold" id="task-map-label">
+                      Approximate service point
+                    </p>
+                    <p className={helpClass}>
+                      Choosing an exact address below places the pin here. Taskers
+                      see only an approximate point before hire.
+                    </p>
+                    <div
+                      className="relative z-0 scroll-mt-24 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#FFD50D]"
+                      id={FIELD_IDS.latitude}
+                      tabIndex={-1}
+                    >
                       <LeafletLocationPicker
                         center={
                           form.latitude !== null && form.longitude !== null
@@ -578,174 +705,134 @@ function TaskFormFields({
                         }
                         zoom={form.latitude !== null && form.longitude !== null ? 14 : 6}
                       />
-                      {mapError ? (
-                        <FieldError id="task-map-error" message={mapError} />
-                      ) : null}
                     </div>
-                    <div className="grid gap-2 text-sm font-semibold">
-                      <label htmlFor="task-exact-address">Exact address</label>
-                      <AddressAutocomplete
-                        describedBy={
-                          errors.addressLine ? "task-address-error" : "task-address-help"
-                        }
-                        invalid={Boolean(errors.addressLine)}
-                        onChange={(value) => updateField("address", value)}
-                        onSelect={selectTaskLocation}
-                        value={form.address}
-                      />
-                      {errors.addressLine ? (
-                        <FieldError id="task-address-error" message={errors.addressLine} />
-                      ) : (
-                        <span
-                          className="text-xs font-normal text-zinc-500 dark:text-zinc-400"
-                          id="task-address-help"
-                        >
-                          Choose a suggested address to set the pin automatically, or place it yourself on the map. The exact address stays hidden until payment succeeds and the assignment is active. Address searches go to Photon, which uses OpenStreetMap data.
-                        </span>
-                      )}
-                    </div>
-                  </>
-                ) : (
-                  <p className="flex gap-3 rounded-xl bg-zinc-50 p-3 text-sm leading-6 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
-                    <Globe2 className="mt-0.5 h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]" />
-                    Remote tasks are completed online, so no service location is needed.
-                  </p>
-                )}
-              </fieldset>
+                    {mapError ? <FieldError id="task-map-error" message={mapError} /> : null}
+                  </div>
 
-              <label className="grid gap-2 text-sm font-semibold">
-                Description
-                <textarea
-                  aria-describedby={
-                    errors.description ? "task-description-error" : undefined
-                  }
-                  aria-invalid={errors.description ? true : undefined}
-                  className="min-h-36 rounded-xl border border-zinc-200 bg-white p-3 text-sm font-normal outline-none placeholder:text-zinc-400 focus:border-[#D19300] dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:focus:border-[#FFD50D]"
-                  maxLength={2000}
-                  onChange={(event) => updateField("description", event.target.value)}
-                  placeholder="Describe the task, deliverables, and anything the Tasker should know."
-                  value={form.description}
-                />
-                {errors.description ? (
-                  <FieldError id="task-description-error" message={errors.description} />
-                ) : null}
-              </label>
-
-              {materialNotice ? (
-                <div className="rounded-xl border border-[#FFC800]/50 bg-[#FFD50D]/15 p-4 text-sm leading-6 text-zinc-700 dark:bg-[#FFC800]/10 dark:text-zinc-300">
-                  <p className="flex items-center gap-2 font-semibold">
-                    <ShieldCheck className="h-4 w-4 text-[#D19300] dark:text-[#FFD50D]" />
-                    This edit resets applications
-                  </p>
-                  <p className="mt-2">{materialNotice.message}</p>
-                  <p className="mt-2 text-xs text-zinc-500 dark:text-zinc-400">
-                    You will be asked to confirm before saving.
-                  </p>
+                  <div className="grid gap-2 text-sm font-semibold">
+                    <label htmlFor="task-exact-address">Exact address</label>
+                    <AddressAutocomplete
+                      describedBy={
+                        errors.addressLine ? "task-address-error" : "task-address-help"
+                      }
+                      invalid={Boolean(errors.addressLine)}
+                      onChange={(value) => updateField("address", value)}
+                      onSelect={selectTaskLocation}
+                      value={form.address}
+                    />
+                    {errors.addressLine ? (
+                      <FieldError id="task-address-error" message={errors.addressLine} />
+                    ) : (
+                      <span className={helpClass} id="task-address-help">
+                        Choose a suggested address to set the pin automatically, or
+                        place it yourself on the map. The exact address stays hidden
+                        until payment succeeds and the assignment is active. Address
+                        searches go to Photon, which uses OpenStreetMap data.
+                      </span>
+                    )}
+                  </div>
                 </div>
-              ) : null}
+              ) : (
+                <p className="flex gap-3 rounded-xl bg-zinc-50 p-3 text-sm leading-6 text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
+                  <Globe2
+                    aria-hidden="true"
+                    className="mt-0.5 h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]"
+                  />
+                  Remote tasks are completed online, so no service location is
+                  needed.
+                </p>
+              )}
+            </FormSection>
 
-              {errorList.length > 0 ? (
-                <div
-                  className="rounded-lg border border-[#F04452]/40 bg-[#F04452]/10 p-3 text-sm text-[#a01a26] dark:text-[#F04452]"
-                  role="alert"
+            <div className="sticky bottom-0 z-20 rounded-2xl border border-zinc-200 bg-white/95 p-3 shadow-[0_-8px_24px_rgba(24,24,27,0.06)] backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/95 dark:shadow-[0_-8px_24px_rgba(0,0,0,0.4)] sm:p-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p
+                  aria-live="polite"
+                  className="text-xs font-medium text-zinc-500 dark:text-zinc-400"
                 >
-                  <p className="font-semibold">Check these details:</p>
-                  <ul className="mt-1 list-inside list-disc">
-                    {errorList.map(([field, message]) => (
-                      <li key={field}>
-                        {taskFieldLabels[field]}: {message}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-
-              {formError ? (
-                <p className="text-sm font-semibold text-[#a01a26] dark:text-[#F04452]" role="alert">
-                  {formError}
+                  {saving
+                    ? "Saving…"
+                    : dirty
+                      ? "Unsaved changes"
+                      : mode === "edit"
+                        ? "All changes saved"
+                        : "Nothing saved yet"}
                 </p>
-              ) : null}
-
-              <div className="flex flex-wrap justify-end gap-3 border-t border-zinc-100 pt-5 dark:border-zinc-800">
-                <Button asChild variant="outline">
-                  <Link href={mode === "edit" && taskId ? `/tasks/${taskId}` : "/tasks"}>
-                    Cancel
-                  </Link>
-                </Button>
-                <Button disabled={saving} type="submit" variant={isDraft ? "outline" : "default"}>
-                  {isDraft ? "Save draft" : "Save changes"}
-                </Button>
-                {isDraft ? (
-                  <Button disabled={saving} onClick={() => save(true)} type="button">
-                    {saving ? "Saving…" : "Publish task"}
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button asChild variant="outline">
+                    <Link href={mode === "edit" && taskId ? `/tasks/${taskId}` : "/tasks"}>
+                      Cancel
+                    </Link>
                   </Button>
-                ) : null}
+                  <Button disabled={saving} type="submit" variant={isDraft ? "outline" : "default"}>
+                    {saving ? "Saving…" : isDraft ? "Save draft" : "Save changes"}
+                  </Button>
+                  {isDraft ? (
+                    <Button disabled={saving} onClick={() => void save(true)} type="button">
+                      {saving ? "Publishing…" : "Publish task"}
+                    </Button>
+                  ) : null}
+                </div>
               </div>
-            </form>
-          </CardContent>
-        </Card>
-
-        <aside className="grid content-start gap-5 self-start xl:sticky xl:top-28 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto xl:overscroll-contain">
-          <Card>
-            <CardContent className="p-5">
-              <div className="flex items-center gap-2">
-                <ShieldCheck className="h-5 w-5 text-[#D19300] dark:text-[#FFD50D]" />
-                <h2 className="font-bold">Before publishing</h2>
-              </div>
-              <div className="mt-5 grid gap-4 text-sm text-zinc-600 dark:text-zinc-400">
-                <p className="flex gap-3">
-                  <CalendarDays className="h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]" />
-                  Clear deadlines help Taskers decide if they can commit.
-                </p>
-                <p className="flex gap-3">
-                  <CheckCircle2 className="h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]" />
-                  Only launch-approved categories are available. High-risk work is excluded.
-                </p>
-                <p className="flex gap-3">
-                  <ReceiptText className="h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]" />
-                  {isPreview
-                    ? "Payments and payouts are not connected in this preview; tasks stay in this browser session."
-                    : "Tasks and drafts are saved to your TaskHive account. This estimate does not collect payment."}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-5">
-              <p className="text-sm font-bold">Payment estimate</p>
-              <div className="mt-4 grid gap-3 text-sm">
-                <p className="flex justify-between text-zinc-500 dark:text-zinc-400">
-                  <span>{form.hiringMode === "bidding" ? "Task budget" : "Task price"}</span>
-                  <strong className="text-zinc-950 dark:text-zinc-100">
-                    PHP {(Number(form.budget) || 0).toFixed(2)}
-                  </strong>
-                </p>
-                <p className="flex justify-between text-zinc-500 dark:text-zinc-400">
-                  <span>Platform fee (5%)</span>
-                  <strong className="text-zinc-950 dark:text-zinc-100">
-                    PHP {fee.toFixed(2)}
-                  </strong>
-                </p>
-                <p className="flex justify-between border-t border-zinc-100 pt-3 font-bold dark:border-zinc-800">
-                  <span>Estimate</span>
-                  <span>PHP {((Number(form.budget) || 0) + fee).toFixed(2)}</span>
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </aside>
+            </div>
+          </form>
+        </ComposerShell>
       </div>
     </AppShell>
   );
 }
 
-function FieldError({ id, message }: { id: string; message: string }) {
+function TaskFormLoading({
+  title,
+  description,
+}: {
+  title: string;
+  description: string;
+}) {
   return (
-    <span
-      className="text-xs font-medium text-[#a01a26] dark:text-[#F04452]"
-      id={id}
-    >
-      {message}
-    </span>
+    <AppShell description={description} title={title}>
+      <div className="grid gap-6">
+        <div className="grid gap-2">
+          <div className="h-9 w-56 animate-pulse rounded-xl bg-zinc-200 dark:bg-zinc-800" />
+          <div className="h-4 w-80 max-w-full animate-pulse rounded bg-zinc-200/70 dark:bg-zinc-800/70" />
+        </div>
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="grid gap-4">
+            {[0, 1, 2, 3].map((index) => (
+              <div
+                className="h-40 animate-pulse rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70"
+                key={index}
+              />
+            ))}
+          </div>
+          <div className="hidden h-96 animate-pulse rounded-2xl bg-zinc-200/70 dark:bg-zinc-800/70 xl:block" />
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+function TaskFormState({
+  title,
+  description,
+  message,
+  action,
+}: {
+  title: string;
+  description: string;
+  message: string;
+  action: { href: string; label: string };
+}) {
+  return (
+    <AppShell description={description} title={title}>
+      <Card className="max-w-2xl">
+        <CardContent className="grid gap-4 p-6">
+          <Notice tone="warning">{message}</Notice>
+          <Button asChild className="w-fit">
+            <Link href={action.href}>{action.label}</Link>
+          </Button>
+        </CardContent>
+      </Card>
+    </AppShell>
   );
 }

@@ -81,6 +81,7 @@ async function loadTask(taskId: string) {
       title: true,
       status: true,
       hiringMode: true,
+      deadline: true,
     },
   });
 }
@@ -211,10 +212,12 @@ async function createApplication(input: {
       posterId: task.posterId,
       status: toDomainTaskStatus[task.status],
       hiringMode: toDomainHiring[task.hiringMode],
+      deadline: task.deadline,
     },
     existingStatuses: [existingBid, existingRequest]
       .filter((row): row is { id: string; status: DbApplicationStatus } => row !== null)
       .map((row) => toDomainApplicationStatus[row.status]),
+    now: new Date(),
   });
 
   if (!decision.allowed) {

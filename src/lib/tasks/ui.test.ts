@@ -69,9 +69,28 @@ describe("task UI helpers", () => {
       category: "",
       location: "",
     };
+    // The fixture deadline is in the past; pin the clock before it so this test
+    // stays about completeness rather than the past-deadline rule.
+    const now = new Date("2026-10-01T00:00:00.000Z");
 
-    expect(taskFormErrors(empty, { publish: false })).toEqual({});
-    expect(taskFormErrors(empty, { publish: true }).title).toBeDefined();
+    expect(taskFormErrors(empty, { publish: false, now })).toEqual({});
+    expect(taskFormErrors(empty, { publish: true, now }).title).toBeDefined();
+  });
+
+  it("rejects a deadline that already passed, even for a draft", () => {
+    const values = { ...toTaskFormValues(taskSource), deadline: "2026-11-01T17:00" };
+    const now = new Date("2026-12-06T00:00:00.000Z");
+
+    expect(taskFormErrors(values, { publish: false, now }).deadline).toBe(
+      "Choose a deadline in the future.",
+    );
+  });
+
+  it("accepts a deadline later today", () => {
+    const values = { ...toTaskFormValues(taskSource), deadline: "2026-12-06T23:30" };
+    const now = new Date("2026-12-06T00:00:00.000Z");
+
+    expect(taskFormErrors(values, { publish: true, now }).deadline).toBeUndefined();
   });
 
   it("describes the applications a material edit resets", () => {

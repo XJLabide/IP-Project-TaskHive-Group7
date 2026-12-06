@@ -10,7 +10,7 @@ type SetupStep = {
   action: string;
 };
 
-/** First-run account setup, with clear gates for participation and assignment. */
+/** First-run account setup, with clear gates for posting and applying. */
 export function GettingStarted({ viewer }: { viewer: ViewerSnapshot }) {
   const missing = new Set(viewer.missingProfileFields);
   const basicSteps: SetupStep[] = [
@@ -22,27 +22,63 @@ export function GettingStarted({ viewer }: { viewer: ViewerSnapshot }) {
   if (completedCount === basicSteps.length) return null;
 
   return (
-    <section aria-labelledby="getting-started-title" className="rounded-xl border border-amber-200 bg-white p-5 dark:border-amber-300/20 dark:bg-zinc-900 sm:p-6">
+    <section
+      aria-labelledby="getting-started-title"
+      className="rounded-2xl border border-amber-200/70 bg-[#FFFDF7] p-5 dark:border-amber-400/15 dark:bg-[#19170F] sm:p-6"
+    >
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9A6500] dark:text-[#FFD50D]">Getting started</p>
-          <h2 className="mt-1 text-lg font-bold tracking-tight" id="getting-started-title">Set up your TaskHive account</h2>
-          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">{completedCount} of {basicSteps.length} steps complete for posting and applying.</p>
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#9A6500] dark:text-[#FFD50D]">
+            Getting started
+          </p>
+          <h2
+            className="mt-1 text-base font-semibold tracking-tight text-zinc-950 dark:text-zinc-50"
+            id="getting-started-title"
+          >
+            Set up your TaskHive account
+          </h2>
+          <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
+            {completedCount} of {basicSteps.length} steps complete for posting and applying.
+          </p>
         </div>
-        <Button asChild size="sm" variant="outline"><Link href="/profile">View profile <ArrowRight aria-hidden="true" className="h-4 w-4" /></Link></Button>
+        <Button asChild size="sm" variant="outline">
+          <Link href="/profile">
+            View profile
+            <ArrowRight aria-hidden="true" className="h-4 w-4" />
+          </Link>
+        </Button>
       </div>
 
       <ul className="mt-4 grid gap-2 sm:grid-cols-3">
         {basicSteps.map((step) => (
-          <li className="flex min-w-0 items-center gap-3 rounded-lg border border-zinc-200 p-3 dark:border-zinc-800" key={step.label}>
-            <span aria-hidden="true" className={step.complete ? "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300" : "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-100 text-amber-800 dark:bg-amber-400/15 dark:text-amber-200"}>
+          <li
+            className="flex min-w-0 items-center gap-3 rounded-xl border border-amber-200/60 bg-white/70 p-3 dark:border-amber-400/10 dark:bg-zinc-900/40"
+            key={step.label}
+          >
+            <span
+              aria-hidden="true"
+              className={
+                step.complete
+                  ? "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#75D333]/20 text-[#2f6b12] dark:text-[#75D333]"
+                  : "grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#FFC800]/20 text-[#7a5900] dark:bg-[#FFC800]/15 dark:text-[#FFD50D]"
+              }
+            >
               {step.complete ? <Check className="h-4 w-4" /> : <Circle className="h-3.5 w-3.5" />}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold">{step.label}</p>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">{step.complete ? "Complete" : "Needed"}</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                {step.complete ? "Complete" : "Needed"}
+              </p>
             </div>
-            {!step.complete && <Link className="shrink-0 text-xs font-semibold text-[#835700] underline underline-offset-4 dark:text-[#FFD50D]" href={step.href}>{step.action}</Link>}
+            {!step.complete ? (
+              <Link
+                className="shrink-0 text-xs font-semibold text-[#9A6500] underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD50D] dark:text-[#FFD50D]"
+                href={step.href}
+              >
+                {step.action}
+              </Link>
+            ) : null}
           </li>
         ))}
       </ul>
