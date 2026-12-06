@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { requireUserMock, submitReviewMock } = vi.hoisted(() => ({
+const { requireUserMock, submitReviewMock, revalidatePathMock } = vi.hoisted(() => ({
   requireUserMock: vi.fn(),
   submitReviewMock: vi.fn(),
+  revalidatePathMock: vi.fn(),
 }));
 
 vi.mock("@/lib/api/response", () => ({
@@ -10,6 +11,7 @@ vi.mock("@/lib/api/response", () => ({
   requireUser: requireUserMock,
 }));
 vi.mock("@/lib/completion/service", () => ({ submitReview: submitReviewMock }));
+vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 
 import { POST } from "./route";
 
@@ -42,6 +44,7 @@ describe("POST /api/tasks/[id]/reviews", () => {
       rating: 4,
       comment: "Great work",
     });
+    expect(revalidatePathMock).toHaveBeenCalledWith("/reviews");
   });
 
   it("maps an invalid rating to 400", async () => {
@@ -52,6 +55,7 @@ describe("POST /api/tasks/[id]/reviews", () => {
     });
 
     expect((await request({ rating: 0 })).status).toBe(400);
+    expect(revalidatePathMock).not.toHaveBeenCalled();
   });
 
   it("rejects guests before reviewing", async () => {
