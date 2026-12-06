@@ -94,7 +94,9 @@ export function TaskCard({
               )}
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{task.fulfillmentMode === "local" ? "Local" : "Remote"} · {task.hiringMode === "bidding" ? "Bidding" : "Fixed price"}</p>
             </div>
-            <span className="shrink-0 text-lg font-semibold tabular-nums">{price}</span>
+            <span className={`shrink-0 text-lg font-semibold tabular-nums${task.budget > 0 ? " text-[#9A6500] dark:text-[#FFD50D]" : ""}`}>
+              {price}
+            </span>
           </div>
           <p className="line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{task.description || "No description yet."}</p>
           <div className="grid gap-2 text-xs text-zinc-500 dark:text-zinc-400">
