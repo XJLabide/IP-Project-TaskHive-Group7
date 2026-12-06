@@ -82,7 +82,7 @@ export function TaskCard({
         : "Flexible timing";
     const title = task.title || "Untitled draft";
     return (
-      <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600">
+      <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-[#9A6500] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-[#FFD50D]">
         <CategoryArtwork task={task} categoryOnly />
         <div className="flex flex-1 flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
@@ -94,7 +94,9 @@ export function TaskCard({
               )}
               <p className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{task.fulfillmentMode === "local" ? "Local" : "Remote"} · {task.hiringMode === "bidding" ? "Bidding" : "Fixed price"}</p>
             </div>
-            <span className="shrink-0 text-lg font-semibold tabular-nums">{price}</span>
+            <span className={`shrink-0 text-lg font-semibold tabular-nums${task.budget > 0 ? " text-[#9A6500] dark:text-[#FFD50D]" : ""}`}>
+              {price}
+            </span>
           </div>
           <p className="line-clamp-2 text-sm leading-6 text-zinc-600 dark:text-zinc-400">{task.description || "No description yet."}</p>
           <div className="grid gap-2 text-xs text-zinc-500 dark:text-zinc-400">
