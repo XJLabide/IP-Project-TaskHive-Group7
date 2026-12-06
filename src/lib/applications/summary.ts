@@ -57,3 +57,24 @@ export function applicationSummaryLabel(
 
   return parts.join(" · ");
 }
+
+/**
+ * The span of the Tasker's own bids, for the tracker summary. Returns null when
+ * they have not placed a bid with a real amount yet.
+ */
+export function bidRangeLabel(
+  applications: readonly ApplicationSummaryInput[],
+): string | null {
+  const amounts = applications
+    .filter((application) => application.kind === "bid")
+    .map((application) => application.amountCents)
+    .filter((amount): amount is number => amount !== null && amount > 0);
+
+  if (amounts.length === 0) return null;
+
+  const lowest = Math.min(...amounts);
+  const highest = Math.max(...amounts);
+  return lowest === highest
+    ? compactMoney(lowest)
+    : `${compactMoney(lowest)} – ${compactMoney(highest)}`;
+}
