@@ -182,6 +182,32 @@ describe("application tracker", () => {
     expect(container.textContent).toContain("Deliver groceries");
   });
 
+  it("shows a submitted application as not selected once the Poster hires someone else", async () => {
+    stubApplications([
+      {
+        ...base,
+        id: "application_taken",
+        kind: "bid",
+        taskId: "task_taken",
+        taskTitle: "Deliver groceries to Pasig",
+        taskStatus: "pending_payment",
+        status: "submitted",
+        amountCents: 43000,
+        message: "I can deliver before 5 PM.",
+        estimatedTime: "1 hour",
+        createdAt: "2026-10-25T09:00:00.000Z",
+      },
+    ]);
+
+    await mount();
+
+    expect(container.textContent).toContain("Not selected");
+    expect(container.textContent).toContain("The Poster chose another Tasker.");
+    expect(container.textContent).not.toContain("Waiting for the Poster to decide.");
+    expect(container.textContent).toContain("1 closed");
+    expect(buttonWithText("Withdraw")).toBeUndefined();
+  });
+
   it("shows the empty state when the Tasker has not applied yet", async () => {
     stubApplications([]);
 

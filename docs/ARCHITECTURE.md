@@ -107,6 +107,8 @@ Use Next.js full-stack instead of Vite + NestJS + Render. This reduces deploymen
 ## Notification delivery
 Marketplace notification events are persisted with a stable event key before Next.js schedules QStash publishing after the response. The job carries only the notification ID, verifies the QStash signature, sends only to a user with a verified email, and uses the notification ID as Resend's idempotency key. Per-event email preferences are not modeled yet; verified email is the current contact gate. QStash retries failed deliveries; the notification row records sent, skipped, or failed status, while exhausted queue retries remain visible in QStash's failure queue. Email links point to the signed-in My Work area so destination data is still loaded through the user's authenticated session. The inbox API scopes reads and mark-read actions to the authenticated user.
 
+Applicant-facing events follow the same path. Selecting a Tasker notifies every other applicant (`application.not_selected`), and an expired payment hold tells the released Tasker the task reopened (`application.reopened`). The application rows stay `SUBMITTED`; the "Not selected" presentation is derived from the task status rather than written to the database.
+
 Configure `QSTASH_TOKEN`, `QSTASH_DESTINATION_URL`, `QSTASH_CURRENT_SIGNING_KEY`, and `QSTASH_NEXT_SIGNING_KEY` for queued delivery. Configure `RESEND_API_KEY` and an `EMAIL_FROM` address on a verified sender domain for real user email. Without those values, notification email is not delivered; in-app records remain available to the account APIs.
 
 ## Scheduled job delivery

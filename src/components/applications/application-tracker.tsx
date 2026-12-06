@@ -12,6 +12,7 @@ import {
   applicationCounts,
   applicationFilterOptions,
   applicationMatchesFilter,
+  displayApplicationStatus,
   type ApplicationFilterId,
 } from "@/lib/applications/ui";
 import { shouldUseMarketplacePreview } from "@/lib/marketplace/preview";
@@ -109,11 +110,19 @@ function ApplicationsContent({
   const [withdrawTarget, setWithdrawTarget] = useState<MyApplicationRow | null>(null);
   const [withdrawing, setWithdrawing] = useState(false);
 
-  const counts = useMemo(() => applicationCounts(controller.rows), [controller.rows]);
-  const bidRange = useMemo(() => bidRangeLabel(controller.rows), [controller.rows]);
+  const rows = useMemo(
+    () =>
+      controller.rows.map((row) => ({
+        ...row,
+        status: displayApplicationStatus(row.status, row.taskStatus),
+      })),
+    [controller.rows],
+  );
+  const counts = useMemo(() => applicationCounts(rows), [rows]);
+  const bidRange = useMemo(() => bidRangeLabel(rows), [rows]);
   const visible = useMemo(
-    () => controller.rows.filter((row) => applicationMatchesFilter(row.status, filter)),
-    [controller.rows, filter],
+    () => rows.filter((row) => applicationMatchesFilter(row.status, filter)),
+    [rows, filter],
   );
 
   const summary = [

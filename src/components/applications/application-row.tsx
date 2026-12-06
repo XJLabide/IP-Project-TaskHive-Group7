@@ -16,6 +16,7 @@ import {
   applicationKindLabel,
   applicationStatusClass,
   applicationStatusLabel,
+  displayApplicationStatus,
   isClosedApplicationStatus,
 } from "@/lib/applications/ui";
 import type { ApplicationStatus } from "@/lib/applications/rules";
@@ -44,22 +45,28 @@ const titleClass =
   "font-semibold text-zinc-950 decoration-transparent underline-offset-4 hover:text-[#D19300] hover:underline hover:decoration-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD50D] dark:text-zinc-50 dark:hover:text-[#FFD50D]";
 
 /** What the current state means for this Tasker, in one short line. */
-function statusHint(application: MyApplicationRow): string {
-  if (application.status === "accepted") {
+function statusHint(
+  application: MyApplicationRow,
+  status: ApplicationStatus,
+): string {
+  if (status === "accepted") {
     return application.taskStatus && application.taskStatus !== "open"
       ? `You were selected. This task is ${taskStatusLabel(application.taskStatus).toLowerCase()}.`
       : "You were selected. Open the task for the next step.";
   }
-  if (application.status === "rejected") {
+  if (status === "rejected") {
     return "The Poster chose another Tasker.";
   }
-  if (application.status === "withdrawn") {
+  if (status === "withdrawn") {
     return "You withdrew this application.";
   }
-  if (application.status === "invalidated") {
+  if (status === "invalidated") {
     return "The task changed, so this application was reset.";
   }
-  if (application.status === "submitted" && !application.withdrawable) {
+  if (application.taskStatus === "cancelled") {
+    return "The Poster cancelled this task.";
+  }
+  if (!application.withdrawable) {
     return application.blockedReason ?? "This task is no longer open for hiring.";
   }
   return "Waiting for the Poster to decide.";
@@ -88,8 +95,10 @@ export function ApplicationRow({
   application: MyApplicationRow;
   onWithdraw: (application: MyApplicationRow) => void;
 }) {
-  const StatusIcon = statusIcons[application.status];
-  const closed = isClosedApplicationStatus(application.status);
+  const status = displayApplicationStatus(application.status, application.taskStatus);
+  const StatusIcon = statusIcons[status];
+  const closed = isClosedApplicationStatus(status);
+  const canWithdraw = status === "submitted" && application.withdrawable;
 
   return (
     <li
@@ -104,7 +113,7 @@ export function ApplicationRow({
             aria-hidden="true"
             className={cn(
               "grid h-8 w-8 shrink-0 place-items-center rounded-lg",
-              statusIconTone[application.status],
+              statusIconTone[status],
             )}
           >
             <StatusIcon className="h-4 w-4" />
@@ -112,8 +121,8 @@ export function ApplicationRow({
           <Link className={titleClass} href={`/tasks/${application.taskId}`}>
             {application.taskTitle}
           </Link>
-          <Badge className={applicationStatusClass(application.status)}>
-            {applicationStatusLabel(application.status)}
+          <Badge className={applicationStatusClass(status)}>
+            {applicationStatusLabel(status)}
           </Badge>
         </div>
 
@@ -133,12 +142,12 @@ export function ApplicationRow({
         <p
           className={cn(
             "mt-2 text-xs font-medium",
-            application.status === "accepted"
+            status === "accepted"
               ? "text-[#2f6b12] dark:text-[#75D333]"
               : "text-zinc-500 dark:text-zinc-400",
           )}
         >
-          {statusHint(application)}
+          {statusHint(application, status)}
         </p>
       </div>
 
@@ -160,7 +169,7 @@ export function ApplicationRow({
         ) : null}
 
         <div className="flex shrink-0 gap-2">
-          {application.withdrawable ? (
+          {canWithdraw ? (
             <Button
               onClick={() => onWithdraw(application)}
               size="sm"
