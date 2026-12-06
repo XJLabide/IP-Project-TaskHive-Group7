@@ -1,55 +1,92 @@
-import { Check } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { CircleAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { TaskLifecycleStatus } from "@/lib/tasks/lifecycle";
+import { progressStages, taskProgress } from "@/lib/tasks/progress";
 
-const stages = [
-  { id: "open", label: "Posted" },
-  { id: "pending_payment", label: "Tasker selected" },
-  { id: "assigned", label: "Work underway" },
-  { id: "awaiting_confirmation", label: "Review work" },
-  { id: "completed", label: "Payout released" },
-] as const;
-
-const stageByStatus: Partial<Record<TaskLifecycleStatus, number>> = {
-  open: 0,
-  pending_approval: 0,
-  pending_payment: 1,
-  assigned: 2,
-  in_progress: 2,
-  awaiting_confirmation: 3,
-  completed: 4,
-};
-
-export function TaskProgress({ status }: { status: TaskLifecycleStatus }) {
-  const current = stageByStatus[status];
-  const exceptional = ["cancelled", "cancellation_review", "disputed", "draft"].includes(status);
+/**
+ * Compact progress track for the task summary. Phases are short nouns and the
+ * badge beside the title carries the exact status, so the page never names one
+ * state two ways. The action panel explains what happens next.
+ */
+export function TaskProgress({
+  status,
+  className,
+}: {
+  status: TaskLifecycleStatus;
+  className?: string;
+}) {
+  const progress = taskProgress(status);
 
   return (
-    <Card aria-label="Task progress">
-      <CardContent className="grid gap-4 p-5">
-        <div>
-          <h2 className="font-bold">Task progress</h2>
-          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-            {exceptional
-              ? status === "draft" ? "Publish this task when its details are ready." : `This task is ${status.replaceAll("_", " ").toLowerCase()}. See the task actions for next steps.`
-              : current === 0 ? "Review applications and choose a Tasker to continue." : current === stages.length - 1 ? "This task is complete and the payout has been released." : `Next: ${stages[Math.min((current ?? 0) + 1, stages.length - 1)].label.toLowerCase()}.`}
+    <div className={className}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
+          Progress
+        </h2>
+        {progress.kind === "tracked" ? (
+          <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            <span className="tabular-nums">
+              Step {progress.stageIndex + 1} of {progress.total}
+            </span>
+            <span className="sm:hidden"> · {progress.stage.label}</span>
           </p>
-        </div>
-        <ol className="grid gap-3 sm:grid-cols-5">
-          {stages.map((stage, index) => {
-            const done = current !== undefined && index < current;
-            const active = current === index;
+        ) : null}
+      </div>
+
+      {progress.kind === "tracked" ? (
+        <ol aria-label="Task progress" className="mt-3 grid grid-cols-5 gap-1.5">
+          {progressStages.map((stage, index) => {
+            const state =
+              index < progress.stageIndex
+                ? "done"
+                : index === progress.stageIndex
+                  ? "current"
+                  : "upcoming";
+
             return (
-              <li aria-current={active ? "step" : undefined} className="flex items-center gap-2 sm:grid sm:content-start sm:gap-2" key={stage.id}>
-                <span className={`grid h-7 w-7 shrink-0 place-items-center rounded-full border text-xs font-bold ${done ? "border-[#D19300] bg-[#FFD50D] text-zinc-950" : active ? "border-[#D19300] text-[#9A6500] dark:border-[#FFD50D] dark:text-[#FFD50D]" : "border-zinc-300 text-zinc-400 dark:border-zinc-700"}`}>
-                  {done ? <Check aria-hidden="true" className="h-4 w-4" /> : index + 1}
+              <li
+                aria-current={state === "current" ? "step" : undefined}
+                className="grid gap-2"
+                key={stage.id}
+              >
+                <span
+                  className={cn(
+                    "h-1.5 rounded-full",
+                    state === "done"
+                      ? "bg-[#FFC800]"
+                      : state === "current"
+                        ? "bg-[#FFC800]/55"
+                        : "bg-zinc-200 dark:bg-zinc-800",
+                  )}
+                />
+                <span
+                  className={cn(
+                    "sr-only text-xs leading-4 sm:not-sr-only",
+                    state === "current"
+                      ? "font-semibold text-zinc-950 dark:text-zinc-50"
+                      : "text-zinc-500 dark:text-zinc-400",
+                  )}
+                >
+                  {stage.label}
                 </span>
-                <span className={`text-sm ${active ? "font-semibold text-zinc-950 dark:text-zinc-50" : "text-zinc-500 dark:text-zinc-400"}`}>{stage.label}</span>
               </li>
             );
           })}
         </ol>
-      </CardContent>
-    </Card>
+      ) : (
+        <div className="mt-3 flex items-start gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-950/40">
+          <CircleAlert
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0 text-[#D19300] dark:text-[#FFD50D]"
+          />
+          <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+            <span className="font-semibold text-zinc-950 dark:text-zinc-50">
+              {progress.label}.
+            </span>{" "}
+            {progress.body}
+          </p>
+        </div>
+      )}
+    </div>
   );
 }
