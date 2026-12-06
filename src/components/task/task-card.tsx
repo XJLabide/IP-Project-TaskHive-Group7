@@ -6,21 +6,10 @@ import { Button } from "@/components/ui/button";
 import type { Task } from "@/lib/mock-task-store";
 import { formatBrowseDistance } from "@/lib/tasks/browse";
 import { formatTaskDeadline, taskStatusClass, taskStatusLabel } from "@/lib/tasks/ui";
-
-const categoryPhotos: Record<string, string> = {
-  errands: "https://images.unsplash.com/photo-1738716619472-34389316c715?auto=format&fit=crop&w=960&q=80",
-  delivery: "https://images.unsplash.com/photo-1774560745853-bcd965d85d12?auto=format&fit=crop&w=960&q=80",
-  cleaning: "https://images.unsplash.com/photo-1759846866217-e627e4478f82?auto=format&fit=crop&w=960&q=80",
-  repairs: "https://images.unsplash.com/photo-1771122453274-d3270e73cf94?auto=format&fit=crop&w=960&q=80",
-  moving: "https://images.unsplash.com/photo-1700165644892-3dd6b67b25bc?auto=format&fit=crop&w=960&q=80",
-  tutoring: "https://images.unsplash.com/photo-1758685733926-00cba008215b?auto=format&fit=crop&w=960&q=80",
-  writing: "https://images.unsplash.com/photo-1759984782211-3a02ca78e6ac?auto=format&fit=crop&w=960&q=80",
-  design: "https://images.unsplash.com/photo-1500160503851-c04cefe545a9?auto=format&fit=crop&w=960&q=80",
-  translation: "https://images.unsplash.com/photo-1673515335152-f2589ba8bb7a?auto=format&fit=crop&w=960&q=80",
-};
+import { categoryPhoto } from "@/lib/tasks/category-art";
 
 function CategoryArtwork({ task, compact = false, categoryOnly = false }: { task: Task; compact?: boolean; categoryOnly?: boolean }) {
-  const image = categoryPhotos[task.category.toLowerCase()] ?? categoryPhotos.errands;
+  const image = categoryPhoto(task.category);
 
   return (
     <div className={`relative isolate overflow-hidden ${compact ? "h-28 sm:h-32" : "h-36 sm:h-40"}`}>
