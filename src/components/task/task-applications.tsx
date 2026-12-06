@@ -1,25 +1,164 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { Inbox } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 import { useMarketplace } from "@/lib/mock-marketplace-store";
 import { useMockTasks } from "@/lib/mock-task-store";
 import {
-  applicationStatusLabel,
   approvalFor,
   type DemoApplication,
 } from "@/lib/applications/demo";
-import {
-  applicationStatusClass,
-} from "@/lib/applications/ui";
+import { applicationStatusClass, applicationStatusLabel } from "@/lib/applications/ui";
+import { applicationSummaryLabel } from "@/lib/applications/summary";
+import type { ApplicationKind, ApplicationStatus } from "@/lib/applications/rules";
 import { useViewer } from "@/components/viewer/viewer-provider";
 import type { TaskSummary } from "@/lib/tasks/types";
 import { requestData } from "@/lib/marketplace/http";
 import type { ApplicationView } from "@/lib/applications/service";
 import { shouldUseMarketplacePreview } from "@/lib/marketplace/preview";
+
+function money(cents: number): string {
+  return `PHP ${(cents / 100).toFixed(2)}`;
+}
+
+function moneyFromAmount(amount: number): string {
+  return `PHP ${amount.toFixed(2)}`;
+}
+
+function initialsFor(name: string): string {
+  const initials = name
+    .split(" ")
+    .filter(Boolean)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2);
+  return initials ? initials.toUpperCase() : "TH";
+}
+
+/** One applicant, with a fixed layout so names, amounts, and actions line up. */
+function ApplicationCard({
+  name,
+  kind,
+  status,
+  amountCents,
+  listedPrice,
+  estimatedTime,
+  message,
+  action,
+  blockedReason,
+}: {
+  name: string;
+  kind: ApplicationKind;
+  status: ApplicationStatus;
+  amountCents: number | null;
+  listedPrice: number;
+  estimatedTime: string | null;
+  message: string | null;
+  action: ReactNode;
+  blockedReason?: string | null;
+}) {
+  const kindLabel = kind === "bid" ? "Bid" : "Fixed-price request";
+  const displayName = name.trim() || "Tasker";
+  const price = amountCents !== null ? money(amountCents) : listedPrice > 0 ? moneyFromAmount(listedPrice) : null;
+
+  return (
+    <article className="rounded-2xl border border-zinc-200 bg-white p-5 sm:p-6 dark:border-zinc-800 dark:bg-zinc-900">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-3">
+          <span
+            aria-hidden="true"
+            className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950"
+          >
+            {initialsFor(displayName)}
+          </span>
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold text-zinc-950 dark:text-zinc-50">
+              {displayName}
+            </p>
+            <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+              {kindLabel}
+              {estimatedTime ? ` · ${estimatedTime}` : ""}
+            </p>
+          </div>
+        </div>
+        {price ? (
+          <div className="shrink-0 text-right">
+            <p className="text-base font-bold tabular-nums text-zinc-950 dark:text-zinc-50">
+              {price}
+            </p>
+            <p className="text-xs text-zinc-500 dark:text-zinc-400">
+              {amountCents !== null ? "Bid" : "Listed price"}
+            </p>
+          </div>
+        ) : null}
+      </div>
+
+      {message ? (
+        <p className="mt-4 max-h-24 overflow-y-auto whitespace-pre-line text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+          {message}
+        </p>
+      ) : null}
+
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-4 dark:border-zinc-800">
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge className={applicationStatusClass(status)}>
+            {applicationStatusLabel(status)}
+          </Badge>
+          {blockedReason ? (
+            <span className="text-xs font-medium text-zinc-600 dark:text-zinc-300">
+              {blockedReason}
+            </span>
+          ) : null}
+        </div>
+        {action}
+      </div>
+    </article>
+  );
+}
+
+function ApplicationsSkeleton() {
+  return (
+    <div aria-busy="true" className="grid gap-3">
+      <span className="sr-only" role="status">
+        Loading applications…
+      </span>
+      {[0, 1].map((item) => (
+        <div
+          aria-hidden="true"
+          className="h-36 animate-pulse rounded-2xl border border-zinc-200 bg-zinc-100 dark:border-zinc-800 dark:bg-zinc-900"
+          key={item}
+        />
+      ))}
+    </div>
+  );
+}
+
+function EmptyApplications() {
+  return (
+    <Card>
+      <CardContent className="grid place-items-center gap-3 p-8 text-center">
+        <span
+          aria-hidden="true"
+          className="grid h-11 w-11 place-items-center rounded-full bg-[#FFD50D]/20 text-[#9A6500] dark:bg-[#FFC800]/15 dark:text-[#FFD50D]"
+        >
+          <Inbox className="h-5 w-5" />
+        </span>
+        <div>
+          <p className="font-semibold">No applications yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+            Taskers can apply while the task is open. Share the task or check
+            back later to compare offers.
+          </p>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
 
 export function TaskApplications({
   task,
@@ -71,38 +210,20 @@ function DemoTaskApplications({
     );
   }
 
-  if (applications.length === 0) {
-    return (
-      <Card>
-        <CardContent className="p-5">
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">
-            No applications yet. Taskers can apply while the task is open.
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
+  if (applications.length === 0) return <EmptyApplications />;
 
   return (
     <div className="grid gap-3">
-      <p className="text-xs text-zinc-400">
+      <p className="text-sm text-zinc-500 dark:text-zinc-400">
+        {applicationSummaryLabel(applications)}
+      </p>
+      <p className="text-xs text-zinc-400 dark:text-zinc-500">
         Demo applications come from this browser session.
       </p>
-      {feedback ? (
-        <p
-          aria-live="polite"
-          className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300"
-          role="status"
-        >
-          {feedback}
-        </p>
-      ) : null}
+      {feedback ? <Notice tone="success">{feedback}</Notice> : null}
 
       {applications.map((application) => {
-        const approval = approvalFor(
-          application,
-          task,
-        );
+        const approval = approvalFor(application, task);
         const selectable =
           approval.approvable &&
           !readOnly &&
@@ -110,59 +231,33 @@ function DemoTaskApplications({
           task.status === "open";
 
         return (
-          <Card key={application.id}>
-            <CardContent className="grid gap-3 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-bold">{application.tasker}</p>
-                  {application.status !== "submitted" ? (
-                    <Badge className={applicationStatusClass(application.status)}>
-                      {applicationStatusLabel(application.status)}
-                    </Badge>
-                  ) : null}
-                </div>
-                {application.amountCents !== null ? (
-                  <p className="text-sm font-bold">
-                    PHP {(application.amountCents / 100).toFixed(2)}
-                  </p>
-                ) : null}
-              </div>
-
-              {application.message ? (
-                <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                  {application.message}
-                </p>
-              ) : null}
-
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                <span>
-                  {application.kind === "bid" ? "Bid" : "Fixed-price request"}
-                  {application.estimatedTime
-                    ? ` · ${application.estimatedTime}`
-                    : ""}
+          <ApplicationCard
+            action={
+              !approval.approvable ? null : readOnly ? (
+                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  Hiring closed
                 </span>
-                {!approval.approvable ? (
-                  <span className="font-medium text-zinc-600 dark:text-zinc-300">
-                    {approval.reason}
-                  </span>
-                ) : (
-                  <Button
-                    disabled={!selectable}
-                    onClick={() => handleSelect(application)}
-                    size="sm"
-                    type="button"
-                    variant="outline"
-                  >
-                    {readOnly
-                      ? "Task closed"
-                      : hasSelection
-                        ? "Tasker selected"
-                        : "Select Tasker"}
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+              ) : (
+                <Button
+                  disabled={!selectable}
+                  onClick={() => handleSelect(application)}
+                  size="sm"
+                  type="button"
+                >
+                  {hasSelection ? "Tasker selected" : "Select Tasker"}
+                </Button>
+              )
+            }
+            amountCents={application.amountCents}
+            blockedReason={approval.approvable ? null : approval.reason}
+            estimatedTime={application.estimatedTime}
+            key={application.id}
+            kind={application.kind}
+            listedPrice={task.budget}
+            message={application.message}
+            name={application.tasker}
+            status={application.status}
+          />
         );
       })}
       <TaskerSelectionDialog
@@ -184,7 +279,6 @@ function PersistentTaskApplications({
   readOnly?: boolean;
 }) {
   const router = useRouter();
-  const { viewer } = useViewer();
   const [applications, setApplications] = useState<ApplicationView[]>([]);
   const [role, setRole] = useState<"poster" | "tasker" | null>(null);
   const [loading, setLoading] = useState(true);
@@ -212,7 +306,7 @@ function PersistentTaskApplications({
     return () => controller.abort();
   }, [task.id, reloadCount]);
 
-  async function selectTasker(application: ApplicationView) {
+  function openSelection(application: ApplicationView) {
     setSelectionCandidate(application);
   }
 
@@ -236,39 +330,72 @@ function PersistentTaskApplications({
     }
   }
 
-  if (loading) return <p role="status" className="text-sm text-zinc-500">Loading applications…</p>;
-  if (error && applications.length === 0) return <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-300 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950/30"><p role="alert" className="text-sm text-red-700 dark:text-red-400">Could not load the offers for this task. Please try again.</p><Button onClick={() => { setError(""); setLoading(true); setReloadCount((count) => count + 1); }} size="sm" type="button" variant="outline">Try again</Button></div>;
-  if (applications.length === 0) {
-    return <Card><CardContent className="grid gap-2 p-5"><p className="font-semibold">No offers yet</p><p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">Taskers can still apply while this task is open. You can share the task or check back later.</p></CardContent></Card>;
+  if (loading) return <ApplicationsSkeleton />;
+  if (error && applications.length === 0) {
+    return (
+      <div className="grid gap-3">
+        <Notice tone="error">Could not load the applications for this task. Please try again.</Notice>
+        <div>
+          <Button
+            onClick={() => {
+              setError("");
+              setLoading(true);
+              setReloadCount((count) => count + 1);
+            }}
+            size="sm"
+            type="button"
+            variant="outline"
+          >
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
   }
+  if (applications.length === 0) return <EmptyApplications />;
 
   return (
     <div className="grid gap-3">
-      {role !== "poster" ? <p className="text-xs text-zinc-500">Only the Poster can review other Taskers’ applications.</p> : null}
-      {error ? <p role="alert" className="text-sm text-red-700 dark:text-red-400">{error}</p> : null}
+      {role === "poster" ? (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          {applicationSummaryLabel(applications)}
+        </p>
+      ) : (
+        <p className="text-sm text-zinc-500 dark:text-zinc-400">
+          Only the Poster can review other Taskers’ applications.
+        </p>
+      )}
+      {error ? <Notice tone="error">{error}</Notice> : null}
       {applications.map((application) => {
         const selectable = role === "poster" && application.approvable && !readOnly && task.status === "open";
         return (
-          <Card key={application.id}>
-            <CardContent className="grid gap-3 p-4 sm:p-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-bold">{application.taskerName ?? "Tasker"}</p>
-                  {application.status !== "submitted" ? <Badge className={applicationStatusClass(application.status)}>{applicationStatusLabel(application.status)}</Badge> : null}
-                </div>
-                {application.amountCents !== null ? <p className="text-sm font-bold">PHP {(application.amountCents / 100).toFixed(2)}</p> : null}
-              </div>
-              {application.message ? <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">{application.message}</p> : null}
-              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 pt-3 text-xs text-zinc-500 dark:border-zinc-800 dark:text-zinc-400">
-                <span>{application.kind === "bid" ? "Bid" : "Fixed-price request"}{application.estimatedTime ? ` · ${application.estimatedTime}` : ""}</span>
-                {!application.approvable ? <span className="font-medium text-zinc-600 dark:text-zinc-300">{application.blockedReason}</span> : (
-                  <Button disabled={!selectable || savingId !== null} onClick={() => void selectTasker(application)} size="sm" type="button" variant="outline">
-                    {savingId === application.id ? "Starting checkout…" : readOnly ? "Task closed" : !viewer.signedIn ? "Sign in to select" : "Select Tasker"}
-                  </Button>
-                )}
-              </div>
-            </CardContent>
-          </Card>
+          <ApplicationCard
+            action={
+              !application.approvable ? null : readOnly ? (
+                <span className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                  Hiring closed
+                </span>
+              ) : (
+                <Button
+                  disabled={!selectable || savingId !== null}
+                  onClick={() => openSelection(application)}
+                  size="sm"
+                  type="button"
+                >
+                  {savingId === application.id ? "Starting checkout…" : "Select Tasker"}
+                </Button>
+              )
+            }
+            amountCents={application.amountCents}
+            blockedReason={application.approvable ? null : application.blockedReason}
+            estimatedTime={application.estimatedTime}
+            key={application.id}
+            kind={application.kind}
+            listedPrice={task.budget}
+            message={application.message}
+            name={application.taskerName ?? "Tasker"}
+            status={application.status}
+          />
         );
       })}
       <TaskerSelectionDialog

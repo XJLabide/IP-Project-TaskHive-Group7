@@ -481,16 +481,21 @@ function DemoTaskDetailContent() {
         </aside>
       </div>
 
-      <section className="mt-6 max-w-3xl"><TaskProgress status={task.status} /></section>
+      <section className="mt-6 max-w-3xl">
+        <Card>
+          <CardContent className="p-5">
+            <TaskProgress status={task.status} />
+          </CardContent>
+        </Card>
+      </section>
 
       {isOwner && (isOpen || isPendingPayment || hasAssignment || isCancelled) ? (
-        <section className="mt-6 max-w-3xl">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-zinc-500 dark:text-zinc-400">
-            {isCancelled ? "Retained applications" : "Applications"}
-          </p>
-          <h2 className="mt-1 text-xl font-bold">
-            {isCancelled ? "Kept for history" : "Compare applicants"}
-          </h2>
+        <section className="mt-6 grid max-w-3xl scroll-mt-24 gap-3" id="applications">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-base font-bold">Applications</h2>
+            <Badge className="tabular-nums">{applicationCount}</Badge>
+          </div>
+          {isCancelled ? <p className="text-sm text-zinc-500 dark:text-zinc-400">Kept for history.</p> : null}
           <TaskApplications readOnly={isCancelled || !isOpen} task={task} />
         </section>
       ) : null}
