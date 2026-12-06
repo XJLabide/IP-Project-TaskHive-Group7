@@ -2,10 +2,9 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { UserRound } from "lucide-react";
+import { Pencil, UserRound } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { fieldClass } from "@/components/ui/field";
 
 const supportedTypes = ["image/jpeg", "image/png", "image/webp"];
@@ -88,51 +87,62 @@ export function ProfilePictureForm({ image }: { image: string | null }) {
   }
 
   return (
-    <Card>
-      <CardContent className="grid gap-4 p-5">
-        <h2 className="text-sm font-bold">Profile picture</h2>
+    <div className="grid min-w-0 gap-4">
+      <div className="relative mx-auto h-24 w-24">
         {picture ? (
-          <Image alt="Profile picture" className="h-20 w-20 rounded-full object-cover" height={80} src={picture} unoptimized width={80} />
+          <Image alt="Profile picture" className="h-full w-full rounded-full object-cover" height={96} src={picture} unoptimized width={96} />
         ) : (
-          <div aria-hidden="true" className="grid h-20 w-20 place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-            <UserRound className="h-9 w-9" />
+          <div aria-hidden="true" className="grid h-full w-full place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+            <UserRound className="h-10 w-10" />
           </div>
         )}
-        {editing ? (
-          <form aria-busy={pending} className="grid gap-3" onSubmit={(event) => {
-            event.preventDefault();
-            if (preview && !pending) void savePicture(preview);
-          }}>
-            <label className="grid min-w-0 gap-1 text-sm font-medium">
-              Choose an image
-              <input
-                accept={supportedTypes.join(",")}
-                className={fieldClass}
-                disabled={pending}
-                onChange={(event) => void chooseFile(event.target.files?.[0])}
-                type="file"
-              />
-              <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP up to 5 MB</span>
-            </label>
-            {error ? <p className="text-sm text-red-700 dark:text-red-400" role="alert">{error}</p> : null}
-            <div className="flex flex-wrap gap-2">
-              <Button disabled={!preview || pending} size="sm" type="submit">Save picture</Button>
-              <Button disabled={pending} onClick={() => {
-                setPreview(null);
-                setError("");
-                setEditing(false);
-              }} size="sm" type="button" variant="outline">Cancel</Button>
-              {image ? (
-                <Button disabled={pending} onClick={() => void savePicture(null)} size="sm" type="button" variant="ghost">Remove picture</Button>
-              ) : null}
-            </div>
-          </form>
-        ) : (
-          <Button className="w-fit" onClick={() => setEditing(true)} size="sm" type="button" variant="outline">
-            Edit profile picture
-          </Button>
-        )}
-      </CardContent>
-    </Card>
+        <Button
+          aria-expanded={editing}
+          aria-label="Edit profile picture"
+          className="absolute -bottom-1 -right-1 h-9 w-9 rounded-full border-2 p-0 shadow-sm"
+          disabled={pending}
+          onClick={() => {
+            setPreview(null);
+            setError("");
+            setEditing(!editing);
+          }}
+          size="sm"
+          type="button"
+          variant="outline"
+        >
+          <Pencil aria-hidden="true" className="h-4 w-4" />
+        </Button>
+      </div>
+      {editing ? (
+        <form aria-busy={pending} className="grid gap-3" onSubmit={(event) => {
+          event.preventDefault();
+          if (preview && !pending) void savePicture(preview);
+        }}>
+          <label className="grid min-w-0 gap-1 text-sm font-medium">
+            Choose an image
+            <input
+              accept={supportedTypes.join(",")}
+              className={fieldClass}
+              disabled={pending}
+              onChange={(event) => void chooseFile(event.target.files?.[0])}
+              type="file"
+            />
+            <span className="text-xs font-normal text-zinc-500 dark:text-zinc-400">JPG, PNG, or WebP up to 5 MB</span>
+          </label>
+          {error ? <p className="text-sm text-red-700 dark:text-red-400" role="alert">{error}</p> : null}
+          <div className="flex flex-wrap gap-2">
+            <Button disabled={!preview || pending} size="sm" type="submit">Save picture</Button>
+            <Button disabled={pending} onClick={() => {
+              setPreview(null);
+              setError("");
+              setEditing(false);
+            }} size="sm" type="button" variant="outline">Cancel</Button>
+            {image ? (
+              <Button disabled={pending} onClick={() => void savePicture(null)} size="sm" type="button" variant="ghost">Remove picture</Button>
+            ) : null}
+          </div>
+        </form>
+      ) : null}
+    </div>
   );
 }

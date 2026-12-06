@@ -49,10 +49,10 @@ export default function ProfilePage() {
         </div>
 
         <aside className="grid content-start gap-4">
-          {isPreview ? null : <ProfilePictureForm image={viewer.profileImage} />}
           <Card id="contact-details">
             <CardContent className="grid gap-4 p-5">
               <p className="text-sm font-bold">Contact details</p>
+              {!isPreview ? <ProfilePictureForm image={viewer.profileImage} /> : null}
               <ContactRow
                 done={viewer.displayName !== null}
                 icon={<UserRound className="h-4 w-4" />}
