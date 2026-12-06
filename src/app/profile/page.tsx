@@ -59,8 +59,10 @@ export default function ProfilePage() {
 
         <aside className="grid content-start gap-4">
           <Card id="contact-details">
-            <CardContent className="grid gap-4 p-5">
-              <p className="text-sm font-bold">Contact details</p>
+            <CardContent className="grid gap-4 p-5 sm:p-6">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.15em] text-[#D19300] dark:text-[#FFD50D]">
+                Contact details
+              </h2>
               {isPreview ? renderNameRow() : (
                 <ProfilePictureForm image={viewer.profileImage} renderNameRow={renderNameRow} />
               )}

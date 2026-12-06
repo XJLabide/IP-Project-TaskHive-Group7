@@ -90,18 +90,18 @@ export function ProfilePictureForm({ image, renderNameRow }: {
   }
 
   const avatar = (
-    <div className="relative h-9 w-9 shrink-0">
+    <div className="relative h-14 w-14 shrink-0">
       {picture ? (
-        <Image alt="Profile picture" className="h-full w-full rounded-full object-cover" height={36} src={picture} unoptimized width={36} />
+        <Image alt="Profile picture" className="h-full w-full rounded-full object-cover" height={56} src={picture} unoptimized width={56} />
       ) : (
         <div aria-hidden="true" className="grid h-full w-full place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-          <UserRound className="h-4 w-4" />
+          <UserRound className="h-6 w-6" />
         </div>
       )}
       <Button
         aria-expanded={editing}
         aria-label="Edit profile picture"
-        className="absolute -bottom-1.5 -right-1.5 h-6 w-6 rounded-full p-0 shadow-sm"
+        className="absolute -bottom-1 -right-1 h-7 w-7 rounded-full p-0 shadow-sm"
         disabled={pending}
         onClick={() => {
           setPreview(null);
@@ -112,7 +112,7 @@ export function ProfilePictureForm({ image, renderNameRow }: {
         type="button"
         variant="outline"
       >
-        <Pencil aria-hidden="true" className="h-3 w-3" />
+        <Pencil aria-hidden="true" className="h-3.5 w-3.5" />
       </Button>
     </div>
   );
