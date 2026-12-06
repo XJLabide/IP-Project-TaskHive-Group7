@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, BriefcaseBusiness, ChevronLeft, ChevronRight, CreditCard, FileText, LayoutDashboard, LogIn, Map, Menu, MessageSquare, Plus, Search, Shield, Star, UserRound, X } from "lucide-react";
@@ -114,6 +115,9 @@ export function AppShell({ title, description, children, showHeader = true, show
   const identity = viewer.displayName ?? (viewer.signedIn ? "Signed in" : "Guest");
   const identityDetail = viewer.signedIn ? (viewer.canPost ? "Profile complete" : "Profile setup needed") : "Browsing only";
   const initials = viewer.signedIn ? (viewer.displayName ?? "TH").split(" ").map((part) => part[0]).join("").slice(0, 2) : "?";
+  const avatar = viewer.profileImage ? (
+    <Image alt="" className="h-9 w-9 rounded-full object-cover" height={36} src={viewer.profileImage} unoptimized width={36} />
+  ) : initials;
   const sidebarWidth = collapsed ? "lg:w-20" : "lg:w-64";
   const mainOffset = collapsed ? "lg:ml-20" : "lg:ml-64";
 
@@ -196,11 +200,11 @@ export function AppShell({ title, description, children, showHeader = true, show
               href={viewer.signedIn ? "/profile" : "/login"}
               title={`${identity} · ${identityDetail}`}
             >
-              {initials}
+              {avatar}
             </Link>
           ) : (
             <>
-              <div className="flex items-center gap-3"><div aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">{initials}</div><div className="min-w-0"><p className="truncate text-sm font-semibold">{identity}</p><p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{identityDetail}</p></div></div>
+              <div className="flex items-center gap-3"><div aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">{avatar}</div><div className="min-w-0"><p className="truncate text-sm font-semibold">{identity}</p><p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{identityDetail}</p></div></div>
               {signOutError && <p className="mt-2 text-xs text-[#a01a26] dark:text-[#F04452]" role="alert">{signOutError}</p>}
               {viewer.signedIn && <Button className="mt-3 w-full" disabled={signingOut} onClick={handleSignOut} size="sm" type="button" variant="outline">{signingOut ? "Signing out…" : "Sign out"}</Button>}
             </>
@@ -216,7 +220,7 @@ export function AppShell({ title, description, children, showHeader = true, show
         </div>
       </header>
 
-      {drawerOpen && <div className="fixed inset-0 z-40 lg:hidden" role="presentation"><button aria-label="Close navigation menu" className="absolute inset-0 bg-zinc-950/45" onClick={() => setDrawerOpen(false)} type="button" /><nav aria-label="Mobile navigation" className="relative flex h-full w-[min(20rem,86vw)] flex-col border-r border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"><div className="flex items-center justify-between"><TaskHiveBrand className="text-xl" iconClassName="h-8 w-8" /><button aria-label="Close navigation menu" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-900" onClick={() => setDrawerOpen(false)} type="button"><X aria-hidden="true" className="h-5 w-5" /></button></div><p className="mb-2 mt-8 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">Workspace</p><div className="grid gap-1">{navigation(true)}</div><div className="mt-auto border-t border-zinc-200 pt-4 dark:border-zinc-800"><div className="mb-4 flex items-center justify-between"><span className="text-sm font-medium">Appearance</span><ThemeToggle /></div><div className="flex items-center gap-3 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"><div aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">{initials}</div><div className="min-w-0"><p className="truncate text-sm font-semibold">{identity}</p><p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{identityDetail}</p></div></div>{signOutError && <p className="mt-2 text-xs text-[#a01a26]" role="alert">{signOutError}</p>}{viewer.signedIn && <Button className="mt-3 w-full" disabled={signingOut} onClick={handleSignOut} size="sm" type="button" variant="outline">{signingOut ? "Signing out…" : "Sign out"}</Button>}</div></nav></div>}
+      {drawerOpen && <div className="fixed inset-0 z-40 lg:hidden" role="presentation"><button aria-label="Close navigation menu" className="absolute inset-0 bg-zinc-950/45" onClick={() => setDrawerOpen(false)} type="button" /><nav aria-label="Mobile navigation" className="relative flex h-full w-[min(20rem,86vw)] flex-col border-r border-zinc-200 bg-white p-4 shadow-2xl dark:border-zinc-800 dark:bg-zinc-950"><div className="flex items-center justify-between"><TaskHiveBrand className="text-xl" iconClassName="h-8 w-8" /><button aria-label="Close navigation menu" className="grid h-10 w-10 place-items-center rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-900" onClick={() => setDrawerOpen(false)} type="button"><X aria-hidden="true" className="h-5 w-5" /></button></div><p className="mb-2 mt-8 px-3 text-xs font-semibold uppercase tracking-[0.14em] text-zinc-400">Workspace</p><div className="grid gap-1">{navigation(true)}</div><div className="mt-auto border-t border-zinc-200 pt-4 dark:border-zinc-800"><div className="mb-4 flex items-center justify-between"><span className="text-sm font-medium">Appearance</span><ThemeToggle /></div><div className="flex items-center gap-3 rounded-xl bg-zinc-50 p-3 dark:bg-zinc-900"><div aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-full bg-zinc-900 text-xs font-bold text-white dark:bg-zinc-100 dark:text-zinc-950">{avatar}</div><div className="min-w-0"><p className="truncate text-sm font-semibold">{identity}</p><p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{identityDetail}</p></div></div>{signOutError && <p className="mt-2 text-xs text-[#a01a26]" role="alert">{signOutError}</p>}{viewer.signedIn && <Button className="mt-3 w-full" disabled={signingOut} onClick={handleSignOut} size="sm" type="button" variant="outline">{signingOut ? "Signing out…" : "Sign out"}</Button>}</div></nav></div>}
 
       <div className={cn("min-h-screen transition-[margin] duration-200", mainOffset, shellClassName && "app-shell-content")}>
         {showHeader && <header className="sticky top-0 z-10 hidden border-b border-zinc-200/90 bg-white/90 px-5 py-4 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/90 lg:block lg:px-8"><div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4"><div className="min-w-0">{breadcrumb ? <nav aria-label="Breadcrumb" className="flex min-w-0 items-center gap-2 text-sm"><Link className="shrink-0 font-medium text-zinc-500 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FFD50D] dark:text-zinc-400 dark:hover:text-zinc-50" href={breadcrumb.href}>{breadcrumb.label}</Link><ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-zinc-400" /><span aria-current="page" className="truncate font-semibold text-zinc-950 dark:text-zinc-50">{title}</span></nav> : <><p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D19300] dark:text-[#FFD50D]">TaskHive workspace</p><h1 className="mt-1 text-xl font-bold tracking-tight">{title}</h1><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p></>}</div><div className="flex items-center gap-2">{notificationBell}{primaryAction}</div></div></header>}

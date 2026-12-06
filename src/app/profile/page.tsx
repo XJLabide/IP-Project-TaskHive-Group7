@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { GateNotice } from "@/components/viewer/gate-notice";
 import { ProfileChecklist } from "@/components/viewer/profile-checklist";
 import { AgeAttestationForm } from "@/components/viewer/age-attestation-form";
+import { ProfilePictureForm } from "@/components/viewer/profile-picture-form";
 import { ProfileNameForm } from "@/components/viewer/profile-name-form";
 import { useViewer } from "@/components/viewer/viewer-provider";
 
@@ -48,6 +49,7 @@ export default function ProfilePage() {
         </div>
 
         <aside className="grid content-start gap-4">
+          {isPreview ? null : <ProfilePictureForm image={viewer.profileImage} />}
           <Card id="contact-details">
             <CardContent className="grid gap-4 p-5">
               <p className="text-sm font-bold">Contact details</p>

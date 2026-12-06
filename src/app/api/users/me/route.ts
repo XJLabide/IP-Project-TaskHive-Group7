@@ -24,7 +24,7 @@ export async function GET(request: Request) {
       canPost: can(actor, "post_task").allowed,
       canApply: can(actor, "apply_to_task").allowed,
     },
-    viewer: viewerSnapshot(actor),
+    viewer: viewerSnapshot(actor, authResult.session.user.image),
   });
 }
 
@@ -36,7 +36,7 @@ export async function PATCH(request: Request) {
   const parsed = profileUpdateSchema.safeParse(await request.json().catch(() => ({})));
   if (!parsed.success) return problem("Invalid profile update", 422);
 
-  const { name, phone, ageAttested, location } = parsed.data;
+  const { name, phone, ageAttested, location, image } = parsed.data;
   const userId = authResult.session.user.id;
 
   try {
@@ -44,6 +44,7 @@ export async function PATCH(request: Request) {
       where: { id: userId },
       data: {
         ...(name ? { name } : {}),
+        ...(image !== undefined ? { image } : {}),
         ...(phone ? { phone } : {}),
         ...(ageAttested ? { ageAttestedAt: new Date() } : {}),
       },
@@ -66,6 +67,7 @@ export async function PATCH(request: Request) {
       });
     }
   } catch (error) {
+    if (image !== undefined) return problem("Could not save the profile picture.", 500);
     if (process.env.NODE_ENV === "production") {
       throw error;
     }
@@ -75,6 +77,6 @@ export async function PATCH(request: Request) {
   if (!actor) return problem("Account not found", 404);
 
   return ok({
-    viewer: viewerSnapshot(actor),
+    viewer: viewerSnapshot(actor, image === undefined ? authResult.session.user.image : image),
   });
 }

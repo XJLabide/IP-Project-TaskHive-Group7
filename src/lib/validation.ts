@@ -66,6 +66,7 @@ export const providerCallbackSchema = z.object({
 });
 
 export const profileUpdateSchema = z.object({
+  image: z.string().max(131_072).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]*={0,2}$/).nullable().optional(),
   name: z.string().trim().min(2).optional(),
   phone: z
     .string()
