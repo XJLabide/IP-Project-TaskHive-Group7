@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { Pencil, UserRound } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { fieldClass } from "@/components/ui/field";
 
@@ -39,7 +39,10 @@ async function preparePicture(file: File) {
   }
 }
 
-export function ProfilePictureForm({ image }: { image: string | null }) {
+export function ProfilePictureForm({ image, renderNameRow }: {
+  image: string | null;
+  renderNameRow: (avatar: ReactNode) => ReactNode;
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [preview, setPreview] = useState<string | null>(null);
@@ -86,33 +89,37 @@ export function ProfilePictureForm({ image }: { image: string | null }) {
     }
   }
 
+  const avatar = (
+    <div className="relative h-9 w-9 shrink-0">
+      {picture ? (
+        <Image alt="Profile picture" className="h-full w-full rounded-full object-cover" height={36} src={picture} unoptimized width={36} />
+      ) : (
+        <div aria-hidden="true" className="grid h-full w-full place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          <UserRound className="h-4 w-4" />
+        </div>
+      )}
+      <Button
+        aria-expanded={editing}
+        aria-label="Edit profile picture"
+        className="absolute -bottom-1.5 -right-1.5 h-6 w-6 rounded-full p-0 shadow-sm"
+        disabled={pending}
+        onClick={() => {
+          setPreview(null);
+          setError("");
+          setEditing(!editing);
+        }}
+        size="sm"
+        type="button"
+        variant="outline"
+      >
+        <Pencil aria-hidden="true" className="h-3 w-3" />
+      </Button>
+    </div>
+  );
+
   return (
     <div className="grid min-w-0 gap-4">
-      <div className="relative mx-auto h-24 w-24">
-        {picture ? (
-          <Image alt="Profile picture" className="h-full w-full rounded-full object-cover" height={96} src={picture} unoptimized width={96} />
-        ) : (
-          <div aria-hidden="true" className="grid h-full w-full place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-            <UserRound className="h-10 w-10" />
-          </div>
-        )}
-        <Button
-          aria-expanded={editing}
-          aria-label="Edit profile picture"
-          className="absolute -bottom-1 -right-1 h-9 w-9 rounded-full border-2 p-0 shadow-sm"
-          disabled={pending}
-          onClick={() => {
-            setPreview(null);
-            setError("");
-            setEditing(!editing);
-          }}
-          size="sm"
-          type="button"
-          variant="outline"
-        >
-          <Pencil aria-hidden="true" className="h-4 w-4" />
-        </Button>
-      </div>
+      {renderNameRow(avatar)}
       {editing ? (
         <form aria-busy={pending} className="grid gap-3" onSubmit={(event) => {
           event.preventDefault();
