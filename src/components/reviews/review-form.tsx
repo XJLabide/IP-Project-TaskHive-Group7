@@ -22,6 +22,7 @@ export function ReviewForm({
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  const [submitted, setSubmitted] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,14 +47,29 @@ export function ReviewForm({
         return;
       }
 
-      setComment("");
-      setMessage("Review saved. It stays hidden until the other review or the 14-day window.");
+      const body = await response.json().catch(() => ({}));
+      setSubmitted(true);
+      setMessage(body.data?.published
+        ? "Review published. Both reviews are now visible."
+        : "Review saved. Waiting for the other review or the 14-day window.");
       router.refresh();
     } catch {
       setError("Could not save your review. Check your connection and try again.");
     } finally {
       setPending(false);
     }
+  }
+
+  if (submitted) {
+    return (
+      <p
+        aria-live="polite"
+        className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300"
+        role="status"
+      >
+        {message}
+      </p>
+    );
   }
 
   return (

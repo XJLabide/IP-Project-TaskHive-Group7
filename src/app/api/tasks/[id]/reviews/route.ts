@@ -1,6 +1,7 @@
 import { ok, requireUser } from "@/lib/api/response";
 import { completionFailureResponse } from "@/lib/completion/http";
 import { submitReview } from "@/lib/completion/service";
+import { revalidatePath } from "next/cache";
 
 export const runtime = "nodejs";
 
@@ -23,5 +24,6 @@ export async function POST(
   });
 
   if (!result.ok) return completionFailureResponse(result);
+  revalidatePath("/reviews");
   return ok(result);
 }
