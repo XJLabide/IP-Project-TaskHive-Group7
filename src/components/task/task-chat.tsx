@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -113,14 +112,9 @@ function DemoTaskChat({ task }: { task: TaskSummary }) {
         </p>
 
         {!viewer.signedIn ? (
-          <>
-            <GateNotice code="sign_in_required" />
-            <Button asChild size="sm" variant="outline">
-              <Link href="/login">Sign in to message the Poster</Link>
-            </Button>
-          </>
+          <GateNotice code="sign_in_required" compact />
         ) : viewer.denials.chat ? (
-          <GateNotice code={viewer.denials.chat} />
+          <GateNotice code={viewer.denials.chat} compact />
         ) : (
           <>
             {feedback ? (
@@ -382,7 +376,7 @@ function PersistentTaskChat({ task, isOwner: ownerHint }: { task: TaskSummary; i
     <Card id="chat">
       <CardContent className="grid gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-2"><div><h2 className="font-bold">Messages</h2><p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">About: {task.title}</p></div>{!canPost ? <Badge className="border-zinc-300 bg-zinc-100 text-zinc-600 dark:border-zinc-700 dark:bg-zinc-800 dark:text-zinc-300">Read-only · task closed</Badge> : null}</div>
-        {!viewer.signedIn ? <><GateNotice code="sign_in_required" /><Button asChild size="sm" variant="outline"><Link href="/login">Sign in to message</Link></Button></> : viewer.denials.chat ? <GateNotice code={viewer.denials.chat} /> : null}
+        {!viewer.signedIn ? <GateNotice code="sign_in_required" compact /> : viewer.denials.chat ? <GateNotice code={viewer.denials.chat} compact /> : null}
         {loading ? <p role="status" className="text-sm text-zinc-500">Loading conversations…</p> : null}
         {loadError ? <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-zinc-50 px-3 py-2 dark:bg-zinc-800/60"><p aria-live="assertive" role="alert" className="text-sm text-zinc-600 dark:text-zinc-300">{loadError}</p><Button onClick={() => { setLoadError(""); setLoading(true); setLoadedThreadId(null); setRetryCount((count) => count + 1); }} size="sm" type="button" variant="outline">Reload conversation</Button></div> : null}
         {feedback ? <p aria-live="polite" role="status" className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">{feedback}</p> : null}
