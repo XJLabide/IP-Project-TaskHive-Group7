@@ -301,7 +301,9 @@ function PendingTasks() {
                     <div className="grid gap-1">
                       <h3 className="font-semibold">{item.taskTitle}</h3>
                       <p className="text-sm text-zinc-600 dark:text-zinc-300">{item.role === "poster" ? "Poster" : "Tasker"} · {item.provider === "maya" ? "Maya" : item.provider}</p>
-                      <p className="text-sm text-zinc-500 dark:text-zinc-400">{new Date(item.transactionAt).toLocaleString()}</p>
+                      <time className="text-sm text-zinc-500 dark:text-zinc-400" dateTime={item.transactionAt}>
+                        {new Date(item.transactionAt).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}
+                      </time>
                       {item.role === "poster" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">{taskStatusLabel(item.taskStatus)}</p> : null}
                       {item.role === "tasker" && item.status === "held" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">The payment is held until task completion.</p> : null}
                       {item.role === "tasker" && item.status === "released" ? <p className="text-xs text-zinc-500 dark:text-zinc-400">TaskHive recorded the payout release.</p> : null}
