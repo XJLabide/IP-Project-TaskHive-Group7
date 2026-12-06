@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Notice } from "@/components/ui/notice";
 import { formatChatTime } from "@/lib/chat/demo";
 import type { CompletionView } from "@/lib/completion/service";
 import { MarketplaceApiError, requestData } from "@/lib/marketplace/http";
@@ -222,11 +223,11 @@ export function PersistentTaskCompletionPanel({
       : "border-[#FFC800]/40 bg-[#FFD50D]/20 text-zinc-700 dark:bg-[#FFC800]/15 dark:text-zinc-200";
 
   return (
-    <Card>
+    <Card className="scroll-mt-24" id="completion">
       <CardContent className="grid gap-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <h2 className="font-bold">Completion</h2>
+            <h3 className="text-base font-bold">Completion</h3>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               {isTasker ? "You are the assigned Tasker." : "You are the Poster."}
             </p>
@@ -263,16 +264,8 @@ export function PersistentTaskCompletionPanel({
           </div>
         </dl>
 
-        {error ? (
-          <p role="alert" className="rounded-lg border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
-            {error}
-          </p>
-        ) : null}
-        {feedback ? (
-          <p role="status" className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
-            {feedback}
-          </p>
-        ) : null}
+        {error ? <Notice tone="error">{error}</Notice> : null}
+        {feedback ? <Notice tone="success">{feedback}</Notice> : null}
 
         {view.dispute ? (
           <div className="rounded-xl border border-[#F04452]/30 bg-[#F04452]/5 p-4 text-sm leading-6 text-[#a01a26] dark:text-[#F04452]">
@@ -322,7 +315,7 @@ export function PersistentTaskCompletionPanel({
         ) : null}
 
         {canConfirm ? (
-          <Button className="w-fit" disabled={busy} onClick={() => void handleConfirm()} size="sm" type="button">
+          <Button className="w-full" disabled={busy} onClick={() => void handleConfirm()} type="button">
             {busy ? "Releasing…" : "Confirm completion & release payout"}
           </Button>
         ) : null}
