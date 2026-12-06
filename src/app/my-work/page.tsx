@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowRight, Plus } from "lucide-react";
 import { useMemo } from "react";
 import { AppShell } from "@/components/layout/app-shell";
 import { PublicShell } from "@/components/layout/public-shell";
@@ -18,7 +16,6 @@ import {
 import { useDemoDashboardData } from "@/components/dashboard/use-dashboard-data";
 import { usePersistentDashboardData } from "@/components/dashboard/use-persistent-dashboard-data";
 import { useViewer } from "@/components/viewer/viewer-provider";
-import { Button } from "@/components/ui/button";
 import { attentionEntries, summaryParts } from "@/lib/dashboard/work";
 import type { DashboardData, DashboardViewState } from "@/lib/dashboard/data";
 import type { ViewerSnapshot } from "@/lib/viewer/presentation";
@@ -88,41 +85,15 @@ function MyWorkContent({ work }: { work: WorkData }) {
     data.activeAssignments.length > 0 ||
     attention.length > 0;
   const hasActivity = data.activity.length > 0;
+  const description = summary.join(" · ") || "Manage your tasks, offers, and assignments.";
 
   return (
-    <AppShell
-      description=""
-      showHeader={false}
-      showMobilePrimaryAction={false}
-      title="My Work"
-    >
-      <div className="grid gap-6 sm:gap-8">
-        <header className="flex flex-wrap items-end justify-between gap-4">
-          <div className="min-w-0">
-            <h1 className="text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
-              My Work
-            </h1>
-            {summary.length > 0 ? (
-              <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">
-                {summary.join(" · ")}
-              </p>
-            ) : null}
-          </div>
-          {viewer.canPost ? (
-            <Button asChild>
-              <Link href="/tasks/new">
-                <Plus aria-hidden="true" className="h-4 w-4" />
-                Post a task
-              </Link>
-            </Button>
-          ) : (
-            <Button asChild variant="outline">
-              <Link href="/tasks">
-                Browse tasks
-                <ArrowRight aria-hidden="true" className="h-4 w-4" />
-              </Link>
-            </Button>
-          )}
+    <AppShell description={description} title="My Work">
+      <div className="grid grid-cols-1 gap-6 sm:gap-8">
+        <header className="border-b border-zinc-200 pb-4 dark:border-zinc-800 lg:hidden">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#D19300] dark:text-[#FFD50D]">TaskHive workspace</p>
+          <h1 className="mt-1 text-xl font-bold tracking-tight">My Work</h1>
+          <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">{description}</p>
         </header>
 
         {state === "loading" ? <WorkLoading /> : null}
