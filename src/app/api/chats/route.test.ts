@@ -31,13 +31,21 @@ describe("chats route", () => {
     requireCapabilityMock.mockResolvedValue({ actor: { id: "user_1" }, response: null });
   });
 
-  it("lists every thread the user takes part in", async () => {
-    listChatsMock.mockResolvedValue([{ id: "chat_1" }]);
+  it("lists every thread the user takes part in with their viewer role", async () => {
+    listChatsMock.mockResolvedValue([
+      { id: "chat_1", posterId: "user_1" },
+      { id: "chat_2", posterId: "user_2" },
+    ]);
 
     const response = await GET(new Request("https://example.test/api/chats"));
 
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ data: [{ id: "chat_1" }] });
+    expect(await response.json()).toEqual({
+      data: [
+        { id: "chat_1", posterId: "user_1", viewerRole: "poster" },
+        { id: "chat_2", posterId: "user_2", viewerRole: "tasker" },
+      ],
+    });
     expect(listChatsMock).toHaveBeenCalledWith("user_1");
   });
 

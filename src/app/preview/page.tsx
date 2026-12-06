@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/layout/app-shell";
+import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
 import { ApplicantList } from "@/components/viewer/applicant-list";
 import { GateNotice } from "@/components/viewer/gate-notice";
@@ -30,6 +31,9 @@ export default function PreviewPage() {
             To preview a participant, add <code className="rounded bg-zinc-100 px-1 py-0.5 text-xs dark:bg-zinc-800">?as=participant</code>{" "}
             on this page. The preview identity is ignored everywhere else. Nothing is stored server-side.
           </p>
+          <Link className="mt-4 inline-flex min-h-9 items-center rounded-lg border border-zinc-300 bg-white px-3 text-sm font-semibold text-zinc-900 hover:bg-zinc-100 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100 dark:hover:bg-zinc-800" href="/preview/chats?as=verified">
+            Preview conversations
+          </Link>
           <div className="mt-4 max-w-xs">
             <StatePreview />
           </div>

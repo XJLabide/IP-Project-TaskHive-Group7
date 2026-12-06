@@ -62,7 +62,7 @@ function notificationKind(type: string): NotificationKind {
 }
 
 const categoryChips: ReadonlyArray<{ id: NotificationCategory; label: string }> = [
-  { id: "all", label: "Everything" },
+  { id: "all", label: "All" },
   { id: "messages", label: "Messages" },
   { id: "applications", label: "Applications" },
   { id: "assignments", label: "Assignments" },
@@ -71,7 +71,7 @@ const categoryChips: ReadonlyArray<{ id: NotificationCategory; label: string }> 
 
 export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
   const [state, setState] = useState<InboxState>({ status: "loading" });
-  const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [unreadOnly, setUnreadOnly] = useState(false);
   const [category, setCategory] = useState<NotificationCategory>("all");
   const [reloadKey, setReloadKey] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
@@ -225,7 +225,7 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
   }
 
   const visibleNotifications = state.notifications.filter((notification) => {
-    if (filter === "unread" && notification.readAt) return false;
+    if (unreadOnly && notification.readAt) return false;
     if (category !== "all" && notificationCategory(notification.type) !== category) return false;
     return true;
   });
@@ -238,14 +238,15 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
           <span><strong className="font-semibold text-zinc-950 dark:text-zinc-50">{state.unreadCount}</strong> unread</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div aria-label="Filter notifications" className="flex gap-2" role="group">
-            <Button aria-pressed={filter === "all"} onClick={() => setFilter("all")} size="sm" variant={filter === "all" ? "default" : "outline"}>
-              All
-            </Button>
-            <Button aria-pressed={filter === "unread"} onClick={() => setFilter("unread")} size="sm" variant={filter === "unread" ? "default" : "outline"}>
-              Unread
-            </Button>
-          </div>
+          <Button
+            aria-pressed={unreadOnly}
+            onClick={() => setUnreadOnly((current) => !current)}
+            size="sm"
+            type="button"
+            variant={unreadOnly ? "default" : "outline"}
+          >
+            Unread only
+          </Button>
           {state.unreadCount > 0 ? (
             <Button
               disabled={markingAll}
@@ -284,29 +285,31 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
       {visibleNotifications.length === 0 ? (
         <section className="grid justify-items-center gap-3 border-y border-zinc-200 py-14 text-center dark:border-zinc-800">
           <div className="grid h-12 w-12 place-items-center rounded-full bg-zinc-100 text-zinc-600 dark:bg-zinc-900 dark:text-zinc-300">
-            {filter === "unread" ? <Check aria-hidden="true" className="h-5 w-5" /> : <Bell aria-hidden="true" className="h-5 w-5" />}
+            {unreadOnly ? <Check aria-hidden="true" className="h-5 w-5" /> : <Bell aria-hidden="true" className="h-5 w-5" />}
           </div>
           <div>
             <h2 className="font-semibold">
               {category !== "all"
-                ? `No ${category} notifications`
-                : filter === "unread"
+                ? `No ${unreadOnly ? "unread " : ""}${category} notifications`
+                : unreadOnly
                   ? "You’re all caught up"
                   : "No notifications yet"}
             </h2>
             <p className="mt-1 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
               {category !== "all"
-                ? "Try switching back to Everything to see all of your updates."
-                : filter === "unread"
+                ? "Try switching back to All to see all of your updates."
+                : unreadOnly
                   ? "New updates about applications, messages, tasks, and support will appear here."
                   : "Important updates about your applications, messages, tasks, payments, and support will appear here."}
             </p>
           </div>
           {category !== "all" ? (
-            <Button onClick={() => setCategory("all")} size="sm" type="button" variant="outline">Show everything</Button>
-          ) : filter === "all" ? (
+            <Button onClick={() => setCategory("all")} size="sm" type="button" variant="outline">Show all</Button>
+          ) : unreadOnly ? (
+            <Button onClick={() => setUnreadOnly(false)} size="sm" type="button" variant="outline">Show read and unread</Button>
+          ) : (
             <Button asChild size="sm" variant="outline"><Link href="/tasks">Browse tasks</Link></Button>
-          ) : null}
+          )}
         </section>
       ) : (
         <ol aria-label="Notifications" className="border-y border-zinc-200 dark:border-zinc-800">
