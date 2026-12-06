@@ -12,7 +12,7 @@ export function DashboardHeader({
   status: string;
   canPost: boolean;
 }) {
-  const firstName = displayName?.trim().split(" ")[0] || "there";
+  const firstName = displayName?.trim().split(" ")[0];
 
   return (
     <header className="flex flex-col gap-5 border-b border-zinc-200 pb-6 dark:border-zinc-800 sm:flex-row sm:items-end sm:justify-between">
@@ -21,7 +21,9 @@ export function DashboardHeader({
           Dashboard
         </p>
         <h1 className="mt-1 text-3xl font-bold tracking-tight text-zinc-950 dark:text-zinc-50 sm:text-4xl">
-          Good to see you, {firstName}.
+          Good to see you, {firstName ? (
+            <span className="text-[#D19300] dark:text-[#FFD50D]">{firstName}</span>
+          ) : "there"}.
         </h1>
         <p className="mt-2 text-sm text-zinc-500 dark:text-zinc-400">{status}</p>
       </div>

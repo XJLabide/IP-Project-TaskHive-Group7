@@ -328,7 +328,7 @@ function historyStatusClass(status: PaymentHistoryItem["status"], role: PaymentH
   if (status === "released" && role === "tasker") return "border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-400/35 dark:bg-blue-400/15 dark:text-blue-300";
   if (role === "poster" && (status === "held" || status === "released")) return "border-[#75D333]/40 bg-[#75D333]/15 text-[#2f6b12] dark:text-[#75D333]";
   if (status === "held") return "border-violet-300 bg-violet-50 text-violet-800 dark:border-violet-400/35 dark:bg-violet-400/15 dark:text-violet-300";
-  if (status === "refunded") return "border-teal-300 bg-teal-50 text-teal-800 dark:border-teal-400/35 dark:bg-teal-400/15 dark:text-teal-300";
+  if (status === "refunded") return "border-zinc-300 bg-zinc-100 text-zinc-700 dark:border-zinc-600 dark:bg-zinc-800 dark:text-zinc-300";
   if (status === "not_completed") return "border-red-300 bg-red-50 text-red-800 dark:border-red-400/35 dark:bg-red-400/15 dark:text-red-300";
   if (status === "under_review") return "border-orange-300 bg-orange-50 text-orange-800 dark:border-orange-400/35 dark:bg-orange-400/15 dark:text-orange-300";
   return "border-[#FFC800]/40 bg-[#FFD50D]/20 text-yellow-900 dark:bg-[#FFC800]/15 dark:text-[#FFE47A]";
