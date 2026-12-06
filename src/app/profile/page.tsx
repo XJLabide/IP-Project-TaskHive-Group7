@@ -12,6 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { GateNotice } from "@/components/viewer/gate-notice";
 import { ProfileChecklist } from "@/components/viewer/profile-checklist";
 import { AgeAttestationForm } from "@/components/viewer/age-attestation-form";
+import { ProfilePictureForm } from "@/components/viewer/profile-picture-form";
 import { ProfileNameForm } from "@/components/viewer/profile-name-form";
 import { useViewer } from "@/components/viewer/viewer-provider";
 
@@ -38,6 +39,15 @@ export default function ProfilePage() {
   }
 
   const emailDone = viewer.emailVerified;
+  const renderNameRow = (avatar?: React.ReactNode) => (
+    <ContactRow
+      avatar={avatar}
+      done={viewer.displayName !== null}
+      icon={<UserRound className="h-4 w-4" />}
+      label="Name"
+      value={viewer.displayName ?? "Not added"}
+    />
+  );
 
   return (
     <AppShell title="Profile" description="Your profile and marketplace eligibility.">
@@ -51,12 +61,9 @@ export default function ProfilePage() {
           <Card id="contact-details">
             <CardContent className="grid gap-4 p-5">
               <p className="text-sm font-bold">Contact details</p>
-              <ContactRow
-                done={viewer.displayName !== null}
-                icon={<UserRound className="h-4 w-4" />}
-                label="Name"
-                value={viewer.displayName ?? "Not added"}
-              />
+              {isPreview ? renderNameRow() : (
+                <ProfilePictureForm image={viewer.profileImage} renderNameRow={renderNameRow} />
+              )}
               {!isPreview ? <EditName displayName={viewer.displayName} /> : null}
               <ContactRow
                 done={emailDone}
@@ -170,11 +177,13 @@ function EditName({ displayName }: { displayName: string | null }) {
 }
 
 function ContactRow({
+  avatar,
   done,
   icon,
   label,
   value,
 }: {
+  avatar?: React.ReactNode;
   done: boolean;
   icon: React.ReactNode;
   label: string;
@@ -182,9 +191,11 @@ function ContactRow({
 }) {
   return (
     <div className="flex items-center gap-3">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
-        {icon}
-      </span>
+      {avatar ?? (
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400">
+          {icon}
+        </span>
+      )}
       <div className="min-w-0">
         <p className="text-xs text-zinc-400">{label}</p>
         <p className="truncate text-sm font-semibold">{value}</p>

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Script from "next/script";
 import type { ReactNode } from "react";
 import { ViewerProvider } from "@/components/viewer/viewer-provider";
-import { loadCurrentActor } from "@/lib/auth/current-actor";
+import { loadCurrentAuthContext } from "@/lib/auth/current-actor";
 import { viewerSnapshot } from "@/lib/viewer/presentation";
 import "leaflet/dist/leaflet.css";
 import "./globals.css";
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const actor = await loadCurrentActor();
+  const auth = await loadCurrentAuthContext();
 
   return (
     <html lang="en" suppressHydrationWarning className="h-full antialiased">
@@ -45,7 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <Script id="theme-init" strategy="beforeInteractive">
           {themeScript}
         </Script>
-        <ViewerProvider initialViewer={viewerSnapshot(actor)}>{children}</ViewerProvider>
+        <ViewerProvider initialViewer={viewerSnapshot(auth?.actor ?? null, auth?.session.user.image)}>{children}</ViewerProvider>
       </body>
     </html>
   );

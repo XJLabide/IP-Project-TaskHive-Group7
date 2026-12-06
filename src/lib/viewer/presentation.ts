@@ -13,6 +13,7 @@ export type ViewerSnapshot = {
   isAdmin: boolean;
   emailVerified: boolean;
   displayName: string | null;
+  profileImage: string | null;
   missingProfileFields: string[];
   canPost: boolean;
   canApply: boolean;
@@ -34,7 +35,7 @@ function denialCode(
 }
 
 /** Projects the access rules into everything the UI needs to render a viewer. */
-export function viewerSnapshot(actor: MarketplaceActor | null): ViewerSnapshot {
+export function viewerSnapshot(actor: MarketplaceActor | null, profileImage: string | null = null): ViewerSnapshot {
   const signedIn = Boolean(actor?.signedIn);
   const missingProfileFields = actor ? missingBasicProfileFields(actor) : [];
 
@@ -44,6 +45,7 @@ export function viewerSnapshot(actor: MarketplaceActor | null): ViewerSnapshot {
     isAdmin: actor?.isAdmin ?? false,
     emailVerified: actor?.emailVerified ?? false,
     displayName: actor?.name?.trim() || null,
+    profileImage: signedIn ? profileImage : null,
     missingProfileFields,
     canPost: denialCode(actor, "post_task") === null,
     canApply: denialCode(actor, "apply_to_task") === null,
