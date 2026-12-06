@@ -20,7 +20,7 @@ vi.mock("@/lib/api/response", () => ({
   requireUser: requireUserMock,
 }));
 
-import { GET } from "./route";
+import { GET, PATCH as PATCH_ALL } from "./route";
 import { PATCH } from "./[id]/route";
 
 describe("notification inbox API", () => {
@@ -92,5 +92,21 @@ describe("notification inbox API", () => {
       where: { id: "private", userId: "user_1" },
       select: { readAt: true },
     });
+  });
+
+  it("marks all unread notifications as read for the signed-in user", async () => {
+    prismaMock.notification.updateMany.mockResolvedValue({ count: 3 });
+
+    const response = await PATCH_ALL(
+      new Request("http://localhost/api/notifications", { method: "PATCH" }),
+    );
+    const result = await response.json();
+
+    expect(response.status).toBe(200);
+    expect(prismaMock.notification.updateMany).toHaveBeenCalledWith({
+      where: { userId: "user_1", readAt: null },
+      data: { readAt: expect.any(Date) },
+    });
+    expect(result.data).toMatchObject({ markedCount: 3 });
   });
 });

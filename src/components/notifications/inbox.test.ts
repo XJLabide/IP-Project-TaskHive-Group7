@@ -141,4 +141,54 @@ describe("notification inbox UI", () => {
     });
     expect(document.body.textContent).toContain("Read");
   });
+
+  it("filters by category and marks all notifications as read", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        jsonResponse({
+          notifications: [
+            notification,
+            {
+              ...notification,
+              id: "notice_2",
+              type: "assignment.activated",
+              title: "Payment received",
+              body: "Your assignment is active.",
+            },
+          ],
+          unreadCount: 2,
+        }),
+      )
+      .mockResolvedValueOnce(
+        jsonResponse({ markedCount: 2, readAt: "2026-10-28T09:05:00.000Z" }),
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await mountInbox();
+    await act(async () => Promise.resolve());
+
+    await act(async () => {
+      clickButton("Assignments");
+      await Promise.resolve();
+    });
+    expect(document.body.textContent).toContain("Payment received");
+    expect(document.body.textContent).not.toContain("New message about a task");
+
+    await act(async () => {
+      clickButton("Everything");
+      await Promise.resolve();
+    });
+    expect(document.body.textContent).toContain("New message about a task");
+
+    await act(async () => {
+      clickButton("Mark all as read");
+      await Promise.resolve();
+    });
+    expect(fetchMock).toHaveBeenLastCalledWith(
+      "/api/notifications",
+      expect.objectContaining({ method: "PATCH" }),
+    );
+    expect(document.body.textContent).toContain("0 unread");
+  });
 });

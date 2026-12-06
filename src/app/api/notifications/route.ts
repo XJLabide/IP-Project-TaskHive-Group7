@@ -37,3 +37,20 @@ export async function GET(request: Request) {
     unreadMessageCount,
   });
 }
+
+export async function PATCH(request: Request) {
+  const authResult = await requireUser(request);
+  if (authResult.response) return authResult.response;
+
+  const userId = authResult.session.user.id;
+  const readAt = new Date();
+  const updated = await prisma.notification.updateMany({
+    where: { userId, readAt: null },
+    data: { readAt },
+  });
+
+  return ok({
+    markedCount: updated.count,
+    readAt: readAt.toISOString(),
+  });
+}
