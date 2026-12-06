@@ -108,8 +108,18 @@ describe("submitting an application", () => {
     });
   });
 
-  it("rejects the wrong form for the hiring mode by using the task mode", () => {
+  it("refuses an application after the deadline has passed", () => {
     const result = submitApplication({
+      ...base,
+      task: task({ deadline: "2026-10-25T00:00:00+08:00" }),
+    });
+
+    expect(result).toMatchObject({ ok: false });
+    if (result.ok) return;
+    expect(result.reason).toContain("deadline has passed");
+  });
+
+  it("rejects the wrong form for the hiring mode by using the task mode", () => {    const result = submitApplication({
       ...base,
       task: task({ hiringMode: "fixed_price", budget: 900 }),
       values: values({ message: "" }),

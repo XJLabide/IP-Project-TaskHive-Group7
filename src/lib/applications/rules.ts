@@ -1,5 +1,6 @@
 import type { HiringMode } from "@/lib/tasks/policy";
 import type { TaskLifecycleStatus } from "@/lib/tasks/lifecycle";
+import { deadlinePassed } from "@/lib/tasks/deadline";
 
 export type ApplicationKind = "bid" | "request";
 
@@ -14,10 +15,13 @@ export type ApplicationTask = {
   posterId: string;
   status: TaskLifecycleStatus;
   hiringMode: HiringMode;
+  /** The task's deadline; null when the task has none. */
+  deadline: Date | string | null;
 };
 
 export type ApplicationDenialCode =
   | "task_not_open"
+  | "deadline_passed"
   | "own_task"
   | "duplicate_application"
   | "application_rejected"
@@ -53,9 +57,18 @@ export function canApply(input: {
   kind: ApplicationKind;
   task: ApplicationTask;
   existingStatuses: readonly ApplicationStatus[];
+  /** Injectable clock so callers and tests agree on "now". */
+  now?: Date;
 }): ApplicationDecision {
   if (input.task.status !== "open") {
     return deny("task_not_open", "This task is not open for applications.");
+  }
+
+  if (deadlinePassed(input.task.deadline, input.now ?? new Date())) {
+    return deny(
+      "deadline_passed",
+      "This task's deadline has passed, so it is no longer accepting applications.",
+    );
   }
 
   if (input.taskerId === input.task.posterId) {

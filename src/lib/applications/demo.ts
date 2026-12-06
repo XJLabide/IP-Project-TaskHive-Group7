@@ -106,8 +106,10 @@ export function submitApplication(input: {
       posterId: input.task.poster,
       status: input.task.status,
       hiringMode: input.task.hiringMode,
+      deadline: input.task.deadline,
     },
     existingStatuses: existing.map((application) => application.status),
+    now,
   });
 
   if (!decision.allowed) {

@@ -17,6 +17,7 @@ import {
 import { canWithdraw } from "@/lib/applications/rules";
 import { applicationStatusClass } from "@/lib/applications/ui";
 import { formatTaskDeadline } from "@/lib/tasks/ui";
+import { deadlinePassed } from "@/lib/tasks/deadline";
 import type { TaskSummary } from "@/lib/tasks/types";
 import { requestData } from "@/lib/marketplace/http";
 import { budgetToCents } from "@/lib/tasks/ui";
@@ -76,7 +77,8 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
     ? applicationsForTask(task.id).find((application) => application.tasker === tasker)
     : null;
   const live = tasker ? liveApplication(task.id, tasker) : null;
-  const canApply = viewer.canApply && task.status === "open" && !live;
+  const expired = deadlinePassed(task.deadline);
+  const canApply = viewer.canApply && task.status === "open" && !expired && !live;
 
   function update<Key extends keyof ApplicationFormValues>(
     key: Key,
@@ -191,16 +193,18 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
           </div>
         ) : (
           <>
-            <p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-              {kind === "bid"
-                ? "Send a bid with your price and a short message. The Poster selects one Tasker."
-                : `Request this task at the listed price of PHP ${task.budget.toFixed(2)}. The Poster selects one Tasker.`}
-            </p>
+            {canApply ? (
+              <p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                {kind === "bid"
+                  ? "Send a bid with your price and a short message. The Poster selects one Tasker."
+                  : `Request this task at the listed price of PHP ${task.budget.toFixed(2)}. The Poster selects one Tasker.`}
+              </p>
+            ) : null}
 
             {mine ? (
               <p className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
-                Your last application is {applicationStatusLabel(mine.status).toLowerCase()}. You can
-                apply again while the task is open.
+                Your last application is {applicationStatusLabel(mine.status).toLowerCase()}.
+                {canApply ? " You can apply again while the task is open." : ""}
               </p>
             ) : null}
 
@@ -273,6 +277,11 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             This task is no longer accepting applications.
           </p>
+        ) : expired ? (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            This task’s deadline has passed, so it is no longer accepting
+            applications.
+          </p>
         ) : null}
 
         <p className="text-xs leading-5 text-zinc-400 dark:text-zinc-500">
@@ -323,7 +332,8 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
     application.status === "submitted" || application.status === "accepted",
   ) ?? null;
   const lastApplication = applications[0] ?? null;
-  const canApply = viewer.canApply && task.status === "open" && !live;
+  const expired = deadlinePassed(task.deadline);
+  const canApply = viewer.canApply && task.status === "open" && !expired && !live;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -429,16 +439,18 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
           </div>
         ) : (
           <>
-            <p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-              {kind === "bid"
-                ? "Send a bid with your price and a short message. The Poster chooses one Tasker."
-                : `Request this task at the listed price of PHP ${task.budget.toFixed(2)}. The Poster chooses one Tasker.`}
-            </p>
+            {canApply ? (
+              <p className="text-sm leading-6 text-zinc-500 dark:text-zinc-400">
+                {kind === "bid"
+                  ? "Send a bid with your price and a short message. The Poster chooses one Tasker."
+                  : `Request this task at the listed price of PHP ${task.budget.toFixed(2)}. The Poster chooses one Tasker.`}
+              </p>
+            ) : null}
 
             {lastApplication ? (
               <p className="rounded-lg bg-zinc-50 px-3 py-2 text-sm text-zinc-600 dark:bg-zinc-800/60 dark:text-zinc-300">
                 Your last application is {applicationStatusLabel(lastApplication.status).toLowerCase()}.
-                You can apply again while the task is open.
+                {canApply ? " You can apply again while the task is open." : ""}
               </p>
             ) : null}
 
@@ -506,6 +518,11 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
         {task.status !== "open" ? (
           <p className="text-sm text-zinc-500 dark:text-zinc-400">
             This task is no longer accepting applications.
+          </p>
+        ) : expired ? (
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">
+            This task’s deadline has passed, so it is no longer accepting
+            applications.
           </p>
         ) : null}
       </CardContent>

@@ -38,6 +38,7 @@ const openBiddingTask = {
   title: "Pick up groceries",
   status: "OPEN",
   hiringMode: "BIDDING",
+  deadline: new Date("2099-01-01T00:00:00.000Z"),
 };
 
 const openFixedTask = {
@@ -179,6 +180,22 @@ describe("creating applications", () => {
     });
     expect(closed).toMatchObject({ ok: false, code: "task_not_open" });
 
+    prismaMock.task.findUnique.mockResolvedValue(openBiddingTask);
+  });
+
+  it("refuses applications after the deadline", async () => {
+    prismaMock.task.findUnique.mockResolvedValue({
+      ...openBiddingTask,
+      deadline: new Date("2020-01-01T00:00:00.000Z"),
+    });
+
+    const result = await createBid(taskerActor, "task_1", {
+      amountCents: 45000,
+      message: "I can deliver before 5 PM.",
+    });
+
+    expect(result).toMatchObject({ ok: false, code: "deadline_passed" });
+    expect(prismaMock.bid.create).not.toHaveBeenCalled();
     prismaMock.task.findUnique.mockResolvedValue(openBiddingTask);
   });
 });
