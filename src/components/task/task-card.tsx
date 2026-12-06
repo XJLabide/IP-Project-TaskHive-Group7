@@ -82,7 +82,7 @@ export function TaskCard({
         : "Flexible timing";
     const title = task.title || "Untitled draft";
     return (
-      <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-zinc-400 dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-zinc-600">
+      <article className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-zinc-200 bg-white transition-colors hover:border-[#9A6500] dark:border-zinc-800 dark:bg-zinc-900 dark:hover:border-[#FFD50D]">
         <CategoryArtwork task={task} categoryOnly />
         <div className="flex flex-1 flex-col gap-4 p-5">
           <div className="flex items-start justify-between gap-3">
