@@ -7,6 +7,7 @@ import {
   BadgeCheck,
   Bell,
   Check,
+  CheckCheck,
   CircleCheck,
   FileText,
   LifeBuoy,
@@ -15,6 +16,13 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  formatFullTimestamp,
+  formatNotificationBody,
+  formatRelativeTimestamp,
+  notificationCategory,
+  type NotificationCategory,
+} from "@/lib/notifications/format";
 
 type InboxNotification = {
   id: string;
@@ -53,21 +61,21 @@ function notificationKind(type: string): NotificationKind {
   return { label: "Update", Icon: Bell };
 }
 
-function formatTimestamp(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? "Date unavailable"
-    : new Intl.DateTimeFormat("en-PH", {
-        dateStyle: "medium",
-        timeStyle: "short",
-      }).format(date);
-}
+const categoryChips: ReadonlyArray<{ id: NotificationCategory; label: string }> = [
+  { id: "all", label: "Everything" },
+  { id: "messages", label: "Messages" },
+  { id: "applications", label: "Applications" },
+  { id: "assignments", label: "Assignments" },
+  { id: "support", label: "Support" },
+];
 
 export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
   const [state, setState] = useState<InboxState>({ status: "loading" });
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [category, setCategory] = useState<NotificationCategory>("all");
   const [reloadKey, setReloadKey] = useState(0);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [markingAll, setMarkingAll] = useState(false);
   const [actionError, setActionError] = useState("");
 
   useEffect(() => {
@@ -126,10 +134,43 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
           ),
         };
       });
+      window.dispatchEvent(new Event("taskhive-notifications-change"));
     } catch {
       setActionError("We couldn't mark this notification as read. Try again.");
     } finally {
       setMarkingId(null);
+    }
+  }
+
+  async function markAllAsRead() {
+    if (state.status !== "ready" || state.unreadCount === 0 || markingAll) return;
+
+    setMarkingAll(true);
+    setActionError("");
+    try {
+      const response = await fetch("/api/notifications", { method: "PATCH" });
+      if (!response.ok) throw new Error("Could not mark notifications as read.");
+      const result = await response.json();
+      const readAt =
+        typeof result.data?.readAt === "string"
+          ? result.data.readAt
+          : new Date().toISOString();
+
+      setState((current) => {
+        if (current.status !== "ready") return current;
+        return {
+          ...current,
+          unreadCount: 0,
+          notifications: current.notifications.map((candidate) =>
+            candidate.readAt ? candidate : { ...candidate, readAt },
+          ),
+        };
+      });
+      window.dispatchEvent(new Event("taskhive-notifications-change"));
+    } catch {
+      setActionError("We couldn't mark all notifications as read. Try again.");
+    } finally {
+      setMarkingAll(false);
     }
   }
 
@@ -183,9 +224,11 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
     );
   }
 
-  const visibleNotifications = state.notifications.filter(
-    (notification) => filter === "all" || !notification.readAt,
-  );
+  const visibleNotifications = state.notifications.filter((notification) => {
+    if (filter === "unread" && notification.readAt) return false;
+    if (category !== "all" && notificationCategory(notification.type) !== category) return false;
+    return true;
+  });
 
   return (
     <div className="grid gap-5">
@@ -194,14 +237,46 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
           <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#D19300] dark:bg-[#FFD50D]" />
           <span><strong className="font-semibold text-zinc-950 dark:text-zinc-50">{state.unreadCount}</strong> unread</span>
         </div>
-        <div aria-label="Filter notifications" className="flex gap-2" role="group">
-          <Button aria-pressed={filter === "all"} onClick={() => setFilter("all")} size="sm" variant={filter === "all" ? "default" : "outline"}>
-            All
-          </Button>
-          <Button aria-pressed={filter === "unread"} onClick={() => setFilter("unread")} size="sm" variant={filter === "unread" ? "default" : "outline"}>
-            Unread
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <div aria-label="Filter notifications" className="flex gap-2" role="group">
+            <Button aria-pressed={filter === "all"} onClick={() => setFilter("all")} size="sm" variant={filter === "all" ? "default" : "outline"}>
+              All
+            </Button>
+            <Button aria-pressed={filter === "unread"} onClick={() => setFilter("unread")} size="sm" variant={filter === "unread" ? "default" : "outline"}>
+              Unread
+            </Button>
+          </div>
+          {state.unreadCount > 0 ? (
+            <Button
+              disabled={markingAll}
+              onClick={() => void markAllAsRead()}
+              size="sm"
+              type="button"
+              variant="outline"
+            >
+              <CheckCheck aria-hidden="true" className="h-4 w-4" />
+              {markingAll ? "Marking…" : "Mark all as read"}
+            </Button>
+          ) : null}
         </div>
+      </div>
+
+      <div aria-label="Filter by category" className="flex flex-wrap gap-2" role="group">
+        {categoryChips.map((chip) => (
+          <button
+            aria-pressed={category === chip.id}
+            className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              category === chip.id
+                ? "border-[#FFC800] bg-[#FFD50D]/25 text-zinc-950 dark:bg-[#FFC800]/20 dark:text-[#FFD50D]"
+                : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300 hover:text-zinc-950 dark:border-zinc-800 dark:bg-zinc-900 dark:text-zinc-400 dark:hover:border-zinc-700 dark:hover:text-zinc-100"
+            }`}
+            key={chip.id}
+            onClick={() => setCategory(chip.id)}
+            type="button"
+          >
+            {chip.label}
+          </button>
+        ))}
       </div>
 
       {actionError ? <p className="text-sm text-[#a01a26] dark:text-[#F04452]" role="alert">{actionError}</p> : null}
@@ -212,14 +287,24 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
             {filter === "unread" ? <Check aria-hidden="true" className="h-5 w-5" /> : <Bell aria-hidden="true" className="h-5 w-5" />}
           </div>
           <div>
-            <h2 className="font-semibold">{filter === "unread" ? "You’re all caught up" : "No notifications yet"}</h2>
+            <h2 className="font-semibold">
+              {category !== "all"
+                ? `No ${category} notifications`
+                : filter === "unread"
+                  ? "You’re all caught up"
+                  : "No notifications yet"}
+            </h2>
             <p className="mt-1 max-w-md text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-              {filter === "unread"
-                ? "New updates about applications, messages, tasks, and support will appear here."
-                : "Important updates about your applications, messages, tasks, payments, and support will appear here."}
+              {category !== "all"
+                ? "Try switching back to Everything to see all of your updates."
+                : filter === "unread"
+                  ? "New updates about applications, messages, tasks, and support will appear here."
+                  : "Important updates about your applications, messages, tasks, payments, and support will appear here."}
             </p>
           </div>
-          {filter === "all" ? (
+          {category !== "all" ? (
+            <Button onClick={() => setCategory("all")} size="sm" type="button" variant="outline">Show everything</Button>
+          ) : filter === "all" ? (
             <Button asChild size="sm" variant="outline"><Link href="/tasks">Browse tasks</Link></Button>
           ) : null}
         </section>
@@ -228,6 +313,8 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
           {visibleNotifications.map((notification) => {
             const { Icon, label } = notificationKind(notification.type);
             const unread = !notification.readAt;
+            const body = formatNotificationBody(notification.body);
+            const fullTime = formatFullTimestamp(notification.createdAt);
             return (
               <li className={`grid gap-3 border-b border-zinc-200 px-3 py-4 last:border-0 dark:border-zinc-800 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-4 sm:px-4 ${unread ? "bg-[#FFC800]/[0.06]" : ""}`} key={notification.id}>
                 <div aria-hidden="true" className="grid h-10 w-10 place-items-center rounded-full bg-zinc-100 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200">
@@ -244,13 +331,17 @@ export function NotificationInbox({ signedIn }: { signedIn: boolean }) {
                   <h2 className={`mt-1 text-sm leading-5 ${unread ? "font-semibold text-zinc-950 dark:text-zinc-50" : "font-medium text-zinc-800 dark:text-zinc-200"}`}>
                     {notification.title}
                   </h2>
-                  {notification.body ? (
+                  {body ? (
                     <p className="mt-1 max-w-3xl text-sm leading-6 text-zinc-600 dark:text-zinc-400">
-                      {notification.body.replace(/\bSign in to /gi, "Open this update to ")}
+                      {body}
                     </p>
                   ) : null}
-                  <time className="mt-2 block text-xs text-zinc-500 dark:text-zinc-500" dateTime={notification.createdAt}>
-                    {formatTimestamp(notification.createdAt)}
+                  <time
+                    className="mt-2 inline-block text-xs text-zinc-500 dark:text-zinc-500"
+                    dateTime={notification.createdAt}
+                    title={fullTime}
+                  >
+                    {formatRelativeTimestamp(notification.createdAt)}
                   </time>
                 </div>
                 <div className="flex flex-wrap items-center gap-1 sm:justify-end">
