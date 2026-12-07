@@ -66,7 +66,7 @@ export default function ProfilePage() {
               {isPreview ? renderNameRow() : (
                 <ProfilePictureForm image={viewer.profileImage} renderNameRow={renderNameRow} />
               )}
-              {!isPreview ? <EditName displayName={viewer.displayName} /> : null}
+              {!isPreview && viewer.displayName ? <EditName displayName={viewer.displayName} /> : null}
               <ContactRow
                 done={emailDone}
                 icon={<Mail className="h-4 w-4" />}

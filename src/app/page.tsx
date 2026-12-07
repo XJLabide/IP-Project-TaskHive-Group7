@@ -48,6 +48,8 @@ const benefits = [
 const contentFrame = "mx-auto w-full max-w-7xl px-6 sm:px-8 lg:px-10";
 const panel = `${heroStyles.panel} rounded-[1.75rem] border px-[clamp(1.25rem,4vw,3.5rem)] py-[clamp(2rem,5vw,4rem)]`;
 const sectionHeading = `${spaceGrotesk.className} ${heroStyles.accent} text-[clamp(2rem,4vw,3.5rem)] font-bold leading-[1.05] tracking-tight`;
+const compactPanel = `${heroStyles.panel} ${heroStyles.pairedSection} rounded-[1.75rem] border px-[clamp(1.25rem,4vw,3.5rem)] py-6`;
+const compactHeading = `${spaceGrotesk.className} ${heroStyles.accent} text-[clamp(2rem,3vw,2.75rem)] font-bold leading-[1.05] tracking-tight`;
 
 const questions = [
   ["How does TaskHive work?", "Post a task, review offers from local Taskers, and hire the person who suits your needs."],
@@ -109,7 +111,7 @@ export default async function Home() {
             </div>
           </section>
 
-          <div className={`${contentFrame} flex flex-col gap-6 pb-8 sm:gap-8`}>
+          <div className={`${contentFrame} flex flex-col gap-6 pb-4 sm:gap-8`}>
             <section aria-labelledby="categories-title" className={panel}>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -141,20 +143,20 @@ export default async function Home() {
             </section>
 
             <div className="grid gap-6 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-              <section aria-labelledby="steps-title" className={`${panel} ${heroStyles.pairedSection}`}>
-                <h2 id="steps-title" className={sectionHeading}>How It Works</h2>
+              <section aria-labelledby="steps-title" className={compactPanel}>
+                <h2 id="steps-title" className={compactHeading}>How It Works</h2>
                 <StepAccordion steps={steps} />
               </section>
 
-              <section aria-labelledby="benefits-title" className={`${panel} ${heroStyles.pairedSection}`}>
-                <h2 id="benefits-title" className={sectionHeading}>Why TaskHive?</h2>
-                <div className="grid gap-3 md:grid-cols-3 lg:grid-cols-1">
+              <section aria-labelledby="benefits-title" className={compactPanel}>
+                <h2 id="benefits-title" className={compactHeading}>Why TaskHive?</h2>
+                <div className={`${heroStyles.benefitsGrid} grid gap-2 md:grid-cols-3 lg:grid-cols-1`}>
                   {benefits.map(({ title, text, icon: Icon }) => (
                     <article className={`${heroStyles.card} flex items-start gap-3 rounded-2xl border p-4`} key={title}>
-                      <Icon aria-hidden="true" className={`${heroStyles.accent} mt-0.5 size-5 shrink-0`} />
+                      <Icon aria-hidden="true" className={`${heroStyles.accent} size-6 shrink-0`} />
                       <div>
-                        <h3 className="font-bold">{title}</h3>
-                        <p className={`${heroStyles.muted} mt-1 text-sm leading-relaxed`}>{text}</p>
+                        <h3 className="text-lg font-bold">{title}</h3>
+                        <p className={`${heroStyles.muted} mt-1 text-sm leading-snug`}>{text}</p>
                       </div>
                     </article>
                   ))}
@@ -182,9 +184,10 @@ export default async function Home() {
               </div>
             </section>
 
-            <section aria-labelledby="join-title" className={`${panel} flex flex-col items-center gap-6 ${heroStyles.join} text-center`}>
+            <section aria-labelledby="join-title" className="flex flex-col items-center gap-5 py-16 text-center sm:py-20">
               <h2 id="join-title" className={sectionHeading}>Ready to Get Started?</h2>
-              <Button asChild size="lg" className="focus-visible:ring-offset-zinc-950"><Link href="/signup">Join the Hive <ArrowRight aria-hidden="true" className="size-4" /></Link></Button>
+              <p className={`${heroStyles.muted} max-w-lg text-base leading-relaxed sm:text-lg`}>Join your community to post a task, find help, or offer your skills.</p>
+              <Button asChild size="lg" className="mt-2 px-8 focus-visible:ring-offset-zinc-950"><Link href="/signup">Join the Hive <ArrowRight aria-hidden="true" className="size-4" /></Link></Button>
             </section>
           </div>
         </main>
