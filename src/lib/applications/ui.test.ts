@@ -3,6 +3,8 @@ import {
   applicationCounts,
   applicationMatchesFilter,
   countForApplicationFilter,
+  displayApplicationStatus,
+  isTaskTaken,
   type ApplicationCounts,
 } from "./ui";
 import type { ApplicationStatus } from "./rules";
@@ -58,5 +60,40 @@ describe("application tracker grouping", () => {
       selected: 0,
       closed: 0,
     });
+  });
+});
+
+describe("application display status", () => {
+  it("shows a still-submitted application as not selected once the task is taken", () => {
+    for (const taskStatus of [
+      "pending_payment",
+      "assigned",
+      "in_progress",
+      "awaiting_confirmation",
+      "completed",
+      "disputed",
+    ] as const) {
+      expect(displayApplicationStatus("submitted", taskStatus)).toBe("rejected");
+    }
+  });
+
+  it("keeps the submitted status while the task is open, cancelled, or unknown", () => {
+    expect(displayApplicationStatus("submitted", "open")).toBe("submitted");
+    expect(displayApplicationStatus("submitted", "cancelled")).toBe("submitted");
+    expect(displayApplicationStatus("submitted", null)).toBe("submitted");
+  });
+
+  it("never rewrites a decision that is already recorded", () => {
+    expect(displayApplicationStatus("accepted", "pending_payment")).toBe("accepted");
+    expect(displayApplicationStatus("withdrawn", "assigned")).toBe("withdrawn");
+    expect(displayApplicationStatus("invalidated", "in_progress")).toBe("invalidated");
+    expect(displayApplicationStatus("rejected", "open")).toBe("rejected");
+  });
+
+  it("treats drafts and open tasks as not taken", () => {
+    expect(isTaskTaken("draft")).toBe(false);
+    expect(isTaskTaken("open")).toBe(false);
+    expect(isTaskTaken("cancelled")).toBe(false);
+    expect(isTaskTaken("pending_payment")).toBe(true);
   });
 });

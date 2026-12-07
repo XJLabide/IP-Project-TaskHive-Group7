@@ -90,6 +90,55 @@ function failure(code: PaymentFailureCode, reason: string): PaymentFailure {
 }
 
 /**
+ * Tells every other applicant that the Poster filled the task. Their rows stay
+ * SUBMITTED (ADR-0006) so they can apply again if the hold expires and the task
+ * reopens; the UI derives the "Not selected" display state from the task status.
+ */
+async function notifyOtherApplicants(input: {
+  taskId: string;
+  taskTitle: string;
+  selectedTaskerId: string;
+  holdExpiresAt: Date;
+}): Promise<void> {
+  const [bids, requests] = await Promise.all([
+    prisma.bid.findMany({
+      where: {
+        taskId: input.taskId,
+        status: "SUBMITTED",
+        taskerId: { not: input.selectedTaskerId },
+      },
+      select: { taskerId: true },
+    }),
+    prisma.taskRequest.findMany({
+      where: {
+        taskId: input.taskId,
+        status: "SUBMITTED",
+        taskerId: { not: input.selectedTaskerId },
+      },
+      select: { taskerId: true },
+    }),
+  ]);
+
+  const taskerIds = [...new Set([...bids, ...requests].map((row) => row.taskerId))];
+  if (taskerIds.length === 0) return;
+
+  const href = `/tasks/${encodeURIComponent(input.taskId)}`;
+
+  await Promise.all(
+    taskerIds.map((userId) =>
+      notifyUser({
+        userId,
+        type: "application.not_selected",
+        title: "The Poster chose another Tasker",
+        body: `Your application to “${input.taskTitle}” was not chosen — the task is now taken.`,
+        href,
+        eventKey: `application:${input.taskId}:not-selected:${input.holdExpiresAt.toISOString()}:${userId}`,
+      }),
+    ),
+  );
+}
+
+/**
  * Selects exactly one eligible Tasker and opens the 24-hour payment hold.
  * Other applications stay SUBMITTED and new ones are blocked by the task
  * leaving the open state.
@@ -210,6 +259,13 @@ export async function selectTasker(input: {
     body: "Complete payment setup to activate the assignment.",
     href: `/tasks/${encodeURIComponent(input.taskId)}`,
     eventKey: `assignment:${assignment.id}:selected:${expiresAt.toISOString()}`,
+  });
+
+  await notifyOtherApplicants({
+    taskId: task.id,
+    taskTitle: task.title,
+    selectedTaskerId: input.taskerId,
+    holdExpiresAt: expiresAt,
   });
 
   return {
@@ -884,6 +940,15 @@ export async function expireAssignmentHolds(input: {
       body: "The selected Tasker was released and your task is open again.",
       href: `/tasks/${encodeURIComponent(assignment.taskId)}`,
       eventKey: `assignment:${assignment.id}:hold-expired:${assignment.holdExpiresAt?.toISOString()}:${assignment.task.posterId}`,
+    });
+
+    await notifyUser({
+      userId: assignment.taskerId,
+      type: "application.reopened",
+      title: "That task reopened",
+      body: `The 24-hour payment window ended, so “${assignment.task.title}” is open again. Your application is pending with the others.`,
+      href: `/tasks/${encodeURIComponent(assignment.taskId)}`,
+      eventKey: `application:${assignment.taskId}:reopened:${assignment.holdExpiresAt?.toISOString()}:${assignment.taskerId}`,
     });
   }
 

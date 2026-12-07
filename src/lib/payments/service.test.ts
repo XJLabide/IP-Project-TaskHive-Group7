@@ -31,8 +31,8 @@ const {
 
   const prismaMock = {
     task: { findUnique: vi.fn() },
-    bid: { findUnique: vi.fn(), findFirst: vi.fn() },
-    taskRequest: { findUnique: vi.fn() },
+    bid: { findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn() },
+    taskRequest: { findUnique: vi.fn(), findMany: vi.fn() },
     assignment: { findUnique: vi.fn(), findMany: vi.fn() },
     payment: {
       findUnique: vi.fn(),
@@ -107,7 +107,9 @@ beforeEach(() => {
   prismaMock.task.findUnique.mockResolvedValue(openTask);
   prismaMock.bid.findUnique.mockResolvedValue(verifiedBid);
   prismaMock.bid.findFirst.mockResolvedValue({ amountCents: 45000 });
+  prismaMock.bid.findMany.mockResolvedValue([]);
   prismaMock.taskRequest.findUnique.mockResolvedValue(null);
+  prismaMock.taskRequest.findMany.mockResolvedValue([]);
   prismaMock.assignment.findUnique.mockResolvedValue({
     status: "PENDING_PAYMENT",
     holdExpiresAt,
@@ -217,6 +219,78 @@ describe("selecting a Tasker", () => {
         type: "assignment.selected",
         eventKey: `assignment:assignment_1:selected:${holdExpiresAt.toISOString()}`,
       }),
+    );
+  });
+
+  it("tells every other applicant that the Poster chose someone else", async () => {
+    prismaMock.bid.findMany.mockResolvedValue([
+      { taskerId: "tasker_2" },
+      { taskerId: "tasker_3" },
+    ]);
+    prismaMock.taskRequest.findMany.mockResolvedValue([{ taskerId: "tasker_2" }]);
+
+    await selectTasker({
+      posterId: "poster_1",
+      taskId: "task_1",
+      taskerId: "tasker_1",
+      now,
+    });
+
+    expect(prismaMock.bid.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          taskId: "task_1",
+          status: "SUBMITTED",
+          taskerId: { not: "tasker_1" },
+        },
+      }),
+    );
+    expect(prismaMock.taskRequest.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          taskId: "task_1",
+          status: "SUBMITTED",
+          taskerId: { not: "tasker_1" },
+        },
+      }),
+    );
+
+    // One notice per distinct applicant, even when they appear in both tables.
+    expect(notifyUserMock).toHaveBeenCalledTimes(3);
+    expect(notifyUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "tasker_2",
+        type: "application.not_selected",
+        title: "The Poster chose another Tasker",
+        href: "/tasks/task_1",
+        eventKey: `application:task_1:not-selected:${holdExpiresAt.toISOString()}:tasker_2`,
+      }),
+    );
+    expect(notifyUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "tasker_3",
+        type: "application.not_selected",
+      }),
+    );
+    expect(notifyUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "tasker_1",
+        type: "assignment.selected",
+      }),
+    );
+  });
+
+  it("sends no rejection notice when no one else applied", async () => {
+    await selectTasker({
+      posterId: "poster_1",
+      taskId: "task_1",
+      taskerId: "tasker_1",
+      now,
+    });
+
+    expect(notifyUserMock).toHaveBeenCalledTimes(1);
+    expect(notifyUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({ type: "assignment.selected" }),
     );
   });
 
@@ -761,6 +835,13 @@ describe("expiring payment holds", () => {
         userId: "poster_1",
         type: "assignment.hold_expired",
         eventKey: `assignment:assignment_1:hold-expired:${holdExpiresAt.toISOString()}:poster_1`,
+      }),
+    );
+    expect(notifyUserMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userId: "tasker_1",
+        type: "application.reopened",
+        eventKey: `application:task_1:reopened:${holdExpiresAt.toISOString()}:tasker_1`,
       }),
     );
   });

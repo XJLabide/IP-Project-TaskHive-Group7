@@ -15,7 +15,7 @@ import {
   type ApplicationFormValues,
 } from "@/lib/applications/demo";
 import { canWithdraw } from "@/lib/applications/rules";
-import { applicationStatusClass } from "@/lib/applications/ui";
+import { applicationStatusClass, displayApplicationStatus } from "@/lib/applications/ui";
 import { formatTaskDeadline } from "@/lib/tasks/ui";
 import { deadlinePassed } from "@/lib/tasks/deadline";
 import type { TaskSummary } from "@/lib/tasks/types";
@@ -77,6 +77,9 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
     ? applicationsForTask(task.id).find((application) => application.tasker === tasker)
     : null;
   const live = tasker ? liveApplication(task.id, tasker) : null;
+  const displayStatus = live
+    ? displayApplicationStatus(live.status, task.status)
+    : null;
   const expired = deadlinePassed(task.deadline);
   const canApply = viewer.canApply && task.status === "open" && !expired && !live;
 
@@ -142,9 +145,9 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
       <CardContent className="grid gap-4 p-5">
         <PanelHeading
           badge={
-            live ? (
-              <Badge className={applicationStatusClass(live.status)}>
-                {applicationStatusLabel(live.status)}
+            live && displayStatus ? (
+              <Badge className={applicationStatusClass(displayStatus)}>
+                {applicationStatusLabel(displayStatus)}
               </Badge>
             ) : undefined
           }
@@ -174,7 +177,12 @@ function DemoTaskApplicationPanel({ task }: { task: TaskSummary }) {
                 </div>
               ) : null}
             </dl>
-            {canWithdraw({
+            {displayStatus === "rejected" ? (
+              <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                The Poster chose another Tasker. This task is no longer accepting
+                applications.
+              </p>
+            ) : canWithdraw({
               applicationStatus: live.status,
               taskStatus: task.status,
             }).allowed ? (
@@ -331,6 +339,9 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
   const live = applications.find((application) =>
     application.status === "submitted" || application.status === "accepted",
   ) ?? null;
+  const displayStatus = live
+    ? displayApplicationStatus(live.status, task.status)
+    : null;
   const lastApplication = applications[0] ?? null;
   const expired = deadlinePassed(task.deadline);
   const canApply = viewer.canApply && task.status === "open" && !expired && !live;
@@ -390,9 +401,9 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
       <CardContent className="grid gap-4 p-5">
         <PanelHeading
           badge={
-            live ? (
-              <Badge className={applicationStatusClass(live.status)}>
-                {applicationStatusLabel(live.status)}
+            live && displayStatus ? (
+              <Badge className={applicationStatusClass(displayStatus)}>
+                {applicationStatusLabel(displayStatus)}
               </Badge>
             ) : undefined
           }
@@ -427,7 +438,12 @@ function PersistentTaskApplicationPanel({ task }: { task: TaskSummary }) {
                 </div>
               ) : null}
             </dl>
-            {live.status === "submitted" && task.status === "open" ? (
+            {displayStatus === "rejected" ? (
+              <p className="text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+                The Poster chose another Tasker. This task is no longer accepting
+                applications.
+              </p>
+            ) : live.status === "submitted" && task.status === "open" ? (
               <Button onClick={() => void handleWithdraw(live.id)} type="button" variant="outline">
                 Withdraw application
               </Button>

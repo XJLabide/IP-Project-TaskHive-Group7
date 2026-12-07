@@ -1,4 +1,5 @@
 import type { ApplicationKind, ApplicationStatus } from "./rules";
+import type { UiTaskStatus } from "@/lib/tasks/types";
 import { applicationStatusLabel } from "./demo";
 
 /** Shared badge styling for application status. */
@@ -34,6 +35,32 @@ export const applicationFilterOptions: ReadonlyArray<{
 /** An application that will never be considered for hiring again. */
 export function isClosedApplicationStatus(status: ApplicationStatus): boolean {
   return status === "rejected" || status === "withdrawn" || status === "invalidated";
+}
+
+/** Task states that mean the Poster already filled the task. */
+const takenTaskStatuses: ReadonlySet<UiTaskStatus> = new Set([
+  "pending_payment",
+  "assigned",
+  "in_progress",
+  "awaiting_confirmation",
+  "completed",
+  "disputed",
+]);
+
+export function isTaskTaken(taskStatus: UiTaskStatus | null | undefined): boolean {
+  return Boolean(taskStatus && takenTaskStatuses.has(taskStatus));
+}
+
+/**
+ * A still-submitted application on a task the Poster already filled is shown as
+ * "Not selected". The database keeps it SUBMITTED (ADR-0006) so the Tasker can
+ * apply again if the payment hold expires and the task reopens.
+ */
+export function displayApplicationStatus(
+  status: ApplicationStatus,
+  taskStatus: UiTaskStatus | null | undefined,
+): ApplicationStatus {
+  return status === "submitted" && isTaskTaken(taskStatus) ? "rejected" : status;
 }
 
 export function applicationMatchesFilter(
